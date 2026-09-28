@@ -173,19 +173,47 @@ DB_DRIVER=ODBC Driver 17 for SQL Server
 
 If no environment variables are set, the system defaults to SQLite (`smart_stay.db`).
 
+### Environment Variables (required in production)
+
+```bash
+# מנהל המערכת — סיסמה חייבת להיות מוגדרת בסביבת הפרודקשן
+ADMIN_PASSWORD=<strong-password>
+
+# development (ברירת מחדל) או production
+# בפרודקשן אין מקורות dev מורשים ל-CORS
+APP_ENV=production
+
+# מקורות מורשים ל-CORS, מופרדים בפסיק (רק כשה-frontend מתארח בדומיין אחר)
+# לדוגמה: https://smart-stay.example.com,https://www.smart-stay.example.com
+CORS_ALLOW_ORIGINS=
+```
+
+### Frontend
+
+ה-frontend (React + Vite) נמצא בתיקיית `frontend`. בזמן פיתוח מריצים
+`npm run dev` בתיקיית ה-frontend; השרת מזהה את מקור הפיתוח
+(`localhost:5173`) אוטומטית רק כש-`APP_ENV` אינו `production`.
+בפריסה מריצים `npm run build`, והשרת מגיש את `frontend/dist` מאותו דומיין —
+ואז אין צורך ב-CORS כלל.
+
+הגופנים (Heebo, Frank Ruhl Libre) ארוזים בחבילה (`@fontsource`) ואינם נטענים
+מ-Google Fonts — כך האתר נטען כראוי גם בסביבה מסוננת.
+
+האתר הציבורי נשען על נקודות הקצה `GET /api/public/vacations`,
+`GET /api/public/ai-status`, `GET /api/public/assistant` (GET/POST) ו-
+`POST /api/public/chat/start`, `POST /api/public/chat` (שיחת ההרשמה).
+
 ---
 
 ## ✅ Testing
 
 ```bash
-# Run smoke tests
-pytest test_api_smoke.py -v
+# כל הבדיקות (SQLite זמני)
+DATABASE_URL="sqlite:///./_t.db" python create_tables.py
+DATABASE_URL="sqlite:///./_t.db" pytest -q
 
-# Test database connection
-python test_connection.py
-
-# Test specific module
-pytest test_api.py::TestAssignment -v
+# בדיקות שיחה של הבוט
+pytest test_bot_inquiries.py -v
 ```
 
 ---
