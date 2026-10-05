@@ -18,6 +18,9 @@ class WorkerRepository:
     def get_by_phone(self, phone: str):
         return self.db.query(Worker).filter(Worker.PhoneNumber.ilike(f"%{phone}%")).first()
 
+    def get_active(self):
+        return self.db.query(Worker).filter(Worker.Permissions.isnot(None)).all()
+
     def get_by_authorization(self, auth_id: int):
         return self.db.query(Worker).filter(Worker.Permissions == auth_id).all()
 

@@ -97,7 +97,7 @@ def admin_logout(credentials: HTTPAuthorizationCredentials | None = Depends(secu
 
 
 @router.get("/dashboard")
-def admin_dashboard(admin=Depends(get_current_admin), db: Session = Depends(get_db)):
+def admin_dashboard(admin: dict = Depends(get_current_admin), db: Session = Depends(get_db)):
     users = UserRepository(db).get_all()
     credit_users = [user for user in users if (user.Credit or 0) > 0]
 
@@ -110,7 +110,7 @@ def admin_dashboard(admin=Depends(get_current_admin), db: Session = Depends(get_
 
 
 @router.get("/users")
-def admin_users(admin=Depends(get_current_admin), db: Session = Depends(get_db)):
+def admin_users(admin: dict = Depends(get_current_admin), db: Session = Depends(get_db)):
     users = UserRepository(db).get_all()
     return [
         {
@@ -125,13 +125,13 @@ def admin_users(admin=Depends(get_current_admin), db: Session = Depends(get_db))
 
 
 @router.get("/registrations/count")
-def admin_registration_count(admin=Depends(get_current_admin), db: Session = Depends(get_db)):
+def admin_registration_count(admin: dict = Depends(get_current_admin), db: Session = Depends(get_db)):
     count = UserRepository(db).get_all()
     return {"registered_count": len(count)}
 
 
 @router.post("/assignments/run")
-def admin_run_assignment(payload: dict[str, Any], admin=Depends(get_current_admin), db: Session = Depends(get_db)):
+def admin_run_assignment(payload: dict[str, Any], admin: dict = Depends(get_current_admin), db: Session = Depends(get_db)):
     vacation_id = payload.get("vacation_id")
     hotel_id = payload.get("hotel_id")
 

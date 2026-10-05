@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from controllers.AdminController import get_current_admin
 from database.dependencies import get_db
 from price.price_calculator import (
     calculate_group_pricing,
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/price", tags=["Price"])
 
 
 @router.post("/group-pricing/json")
-def group_pricing_json(payload: GroupPricingJsonRequest, db: Session = Depends(get_db)):
+def group_pricing_json(payload: GroupPricingJsonRequest, admin: dict = Depends(get_current_admin), db: Session = Depends(get_db)):
     try:
         return calculate_group_pricing(db, payload.group_id, payload.discount_rules)
     except ValueError as exc:
@@ -31,7 +32,7 @@ def group_pricing_json(payload: GroupPricingJsonRequest, db: Session = Depends(g
 async def group_pricing_excel(
     group_id: int = Form(...),
     file: UploadFile = File(...),
-    db: Session = Depends(get_db),
+    admin: dict = Depends(get_current_admin), db: Session = Depends(get_db),
 ):
     suffix = os.path.splitext(file.filename)[1] or ".xlsx"
     try:

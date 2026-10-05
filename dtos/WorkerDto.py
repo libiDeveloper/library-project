@@ -11,13 +11,16 @@ class WorkerDTO(BaseModel):
 
 
 class WorkerCreateDTO(BaseModel):
+    IDCard: Optional[int] = None
     Name: str
     PhoneNumber: str
     Email: str
-    Permissions: int
+    Permissions: Optional[int] = None
 
 
 class WorkerUpdateDTO(BaseModel):
+    Name: Optional[str] = None
     PhoneNumber: Optional[str] = None
     Email: Optional[str] = None
+    Permissions: Optional[int] = None
 
