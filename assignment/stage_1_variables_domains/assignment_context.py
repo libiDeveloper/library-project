@@ -47,3 +47,6 @@ class AssignmentContext:
 
     # הנופש הנוכחי
     vacation: object
+
+    # חיבור המסד (Session) — לבדיקות ולעדכונים של ראשי הרשימה
+    session: object = None

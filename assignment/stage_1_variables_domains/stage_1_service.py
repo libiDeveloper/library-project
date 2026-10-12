@@ -55,5 +55,6 @@ class Stage1VariablesAndDomainsService:
             groups=groups,
             group_members=group_members,
             vacation_customers=vacation_customers,
-            vacation=vacation
+            vacation=vacation,
+            session=self._session
         )
