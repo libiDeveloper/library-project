@@ -2,6 +2,11 @@ from sqlalchemy.orm import Session
 from models import User
 
 
+def normalize_phone(phone: str | None) -> str:
+    """ספרות בלבד — כך 050-1234567 ו-0501234567 מזהים את אותה נופשת."""
+    return "".join(ch for ch in (phone or "") if ch.isdigit())
+
+
 class UserRepository:
     def __init__(self, db: Session):
         self.db = db
@@ -13,7 +18,21 @@ class UserRepository:
         return self.db.query(User).filter(User.UserID == user_id).first()
 
     def get_by_phone(self, phone: str):
-        return self.db.query(User).filter(User.Phone == phone).first()
+        normalized = normalize_phone(phone)
+        if not normalized:
+            return None
+        user = self.db.query(User).filter(User.Phone == normalized).first()
+        if user:
+            return user
+        # רשומות ותיקות שנשמרו עם רווחים/מקפים — השוואה לפי ספרות.
+        return next(
+            (
+                candidate
+                for candidate in self.db.query(User).all()
+                if normalize_phone(candidate.Phone) == normalized
+            ),
+            None,
+        )
 
     def search_by_name(self, name: str):
         return self.db.query(User).filter(User.Name.ilike(f"%{name}%")).all()

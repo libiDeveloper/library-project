@@ -73,6 +73,7 @@ from controllers.PriceController import router as price_router
 from controllers.PartnerRequestsController import router as partner_requests_router
 from controllers.BotController import router as bot_router
 from controllers.AdminController import router as admin_router
+from controllers.PublicController import router as public_router
 
 # ==========================
 # REGISTER ROUTERS
@@ -82,6 +83,7 @@ from controllers.AdminController import router as admin_router
 API_PREFIX = "/api"
 
 for api_router in (
+    public_router,
     users_router,
     hotels_router,
     rooms_router,
@@ -104,6 +106,26 @@ for api_router in (
     admin_router,
 ):
     app.include_router(api_router, prefix=API_PREFIX)
+
+
+PERMISSION_TYPES = ("ADMIN", "SECRETARY", "GROUP_MANAGER")
+
+
+@app.on_event("startup")
+def ensure_permission_types():
+    """מוודא ששלושת סוגי ההרשאה קיימים — כך רשימת ההרשאות במסך המזכירות אינה ריקה."""
+    from database.dependencies import SessionLocal
+    from models import Permission
+
+    db = SessionLocal()
+    try:
+        existing = {row.AuthorizationType for row in db.query(Permission).all()}
+        for permission_type in PERMISSION_TYPES:
+            if permission_type not in existing:
+                db.add(Permission(AuthorizationType=permission_type))
+        db.commit()
+    finally:
+        db.close()
 
 
 @app.exception_handler(IntegrityError)

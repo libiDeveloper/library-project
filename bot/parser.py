@@ -158,7 +158,9 @@ def detect_group_intent(answer_text: str) -> Optional[str]:
     normalized = answer_text.strip().lower()
     if any(phrase in normalized for phrase in ["אני מנהלת קבוצה", "רישום קבוצה", "קבוצה חדשה", "אני רוצה לרשום קבוצה"]):
         return "group_manager"
-    if any(phrase in normalized for phrase in ["אני חלק מקבוצה", "אני בקבוצה", "משתתפת בקבוצה"]):
+    if any(phrase in normalized for phrase in ["מנהלת קבוצה", "מנהל קבוצה"]):
+        return "group_manager"
+    if any(phrase in normalized for phrase in ["אני חלק מקבוצה", "אני בקבוצה", "משתתפת בקבוצה", "חלק מקבוצה"]):
         return "group_member"
     if any(phrase in normalized for phrase in ["אני נרשמת לבד", "יחיד", "יחידנית", "פרטית"]):
         return "individual"

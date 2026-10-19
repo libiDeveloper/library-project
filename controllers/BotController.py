@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime
 from types import SimpleNamespace
 
@@ -7,21 +8,29 @@ from sqlalchemy.orm import Session
 from bot.bot import build_bot_context, answer_registration_message, classify_user_message
 from bot.flow import get_question, handle_answer, next_question
 from bot.llm import llm_service, _fallback_answer
-from bot.parser import parse_accessibility, parse_yes_no
+from bot import llm as llm_module
+from bot.parser import detect_group_intent, parse_accessibility, parse_phone, parse_yes_no
 from bot.validation import is_valid_email
 from database.dependencies import get_db
 from dtos import BotAnswerCreateDTO, BotSessionCreateDTO, BotSessionDTO
 from models import Group, User
 from services.mapper.BotProcessor import bot_processor_service
+from services.repository.bot_session_repository import BotSessionRepository
 from services.repository.group_members_repository import GroupMembersRepository
 from services.repository.group_repository import GroupRepository
 from services.repository.user_repository import UserRepository
 
 router = APIRouter(prefix="/bot", tags=["Bot"])
 
-SESSIONS: dict[int, dict] = {}
-NEXT_SESSION_ID = 1
-NEXT_ANSWER_ID = 1
+# השיחות נשמרות במסד (models.BotSession) — לא בזיכרון, כדי שלא יאבדו
+# בהפעלה מחדש. המזהה של התשובות הבאות נגזר ממה שכבר שמור בשיחה.
+def _next_answer_id(session: dict) -> int:
+    answer_ids = [
+        answer.get("AnswerID")
+        for answer in (session.get("answers") or [])
+        if isinstance(answer, dict) and isinstance(answer.get("AnswerID"), int)
+    ]
+    return max(answer_ids, default=0) + 1
 
 
 def _get_vacation_context(db: Session, session) -> tuple[dict, dict]:
@@ -85,6 +94,51 @@ def _collect_session_answers(session) -> dict[str, object]:
             else:
                 answers[answer.QuestionID] = answer.AnswerText
     return answers
+
+
+def _safe_classify(message: str, current_question_id: str | None) -> str:
+    """סיווג ההודעה; אם ה-LLM לא זמין — ממשיכים לפי סיווג ברירת המחדל."""
+    # קריאה דרך המודול כדי שסיווג ברירת המחדל תמיד יהיה הגרסה העדכנית שלו.
+    try:
+        return classify_user_message(message, current_question_id) or llm_module._fallback_classification(
+            message, current_question_id
+        )
+    except Exception:
+        return llm_module._fallback_classification(message, current_question_id)
+
+
+_YES_NO_WORDS = {"כן", "לא", "yes", "no"}
+
+
+def _is_valid_field_value(question_id: str | None, text: str) -> bool:
+    """האם הטקסט נראה כתשובה תקינה לשדה הנוכחי (ולא כשאלה נלווית).
+
+    הבדיקה מכוונת לזהות *צורת* תשובה ולא ערך סופי: למשל מייל, טלפון או שם
+    יכולים להיות "לא קשורים" מבחינת הסיווג ועדיין להוות תשובה תקינה.
+    """
+    text = (text or "").strip()
+    if not text:
+        return False
+    if question_id in {"QUESTION_WELCOME", "QUESTION_INTRO"}:
+        return bool(parse_phone(text))
+    if question_id == "QUESTION_REGISTRATION_TYPE":
+        return detect_group_intent(text) is not None
+    if question_id == "QUESTION_EMAIL":
+        return is_valid_email(text)
+    if question_id == "QUESTION_ACCESSIBILITY":
+        return text.lower() in _YES_NO_WORDS or text in {"כן!", "לא!"}
+    if question_id == "QUESTION_GROUP_NAME":
+        return len(text) >= 2 and "?" not in text
+    if question_id == "QUESTION_GROUP_SIZE":
+        return bool(re.search(r"\d", text))
+    if question_id == "QUESTION_GROUP_PAYMENT":
+        return text.lower() in _YES_NO_WORDS
+    if question_id == "QUESTION_PARTNER_REQUEST":
+        return text.lower() in _YES_NO_WORDS or bool(parse_phone(text))
+    if question_id == "QUESTION_FINAL_CONFIRMATION":
+        return text.lower() in _YES_NO_WORDS
+    # שם וסיכום ההעדפות: כל טקסט שאינו שאלה ("?") נחשב תשובה.
+    return "?" not in text
 
 
 def _derive_registration_type(session, answers: dict[str, object], group: Group | None) -> str | None:
@@ -221,29 +275,16 @@ def _build_partner_request_context(db: Session, session) -> dict:
 
 @router.post("/sessions", response_model=BotSessionDTO)
 def create_session(payload: BotSessionCreateDTO, db: Session = Depends(get_db)):
-    global NEXT_SESSION_ID
-
-    now = datetime.utcnow()
-    session = {
-        "SessionID": NEXT_SESSION_ID,
-        "UserID": None,
-        "VacationID": payload.VacationID,
-        "GroupID": payload.GroupID,
-        "Phone": payload.Phone,
-        "Status": "PENDING",
-        "CurrentQuestionID": None,
-        "CreatedAt": now,
-        "UpdatedAt": now,
-        "answers": [],
-    }
-    SESSIONS[NEXT_SESSION_ID] = session
-    NEXT_SESSION_ID += 1
-    return session
+    return BotSessionRepository(db).create(
+        phone=payload.Phone,
+        vacation_id=payload.VacationID,
+        group_id=payload.GroupID,
+    )
 
 
 @router.get("/sessions/{session_id}", response_model=BotSessionDTO)
 def get_session(session_id: int, db: Session = Depends(get_db)):
-    session = SESSIONS.get(session_id)
+    session = BotSessionRepository(db).get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Bot session not found")
     return session
@@ -251,7 +292,7 @@ def get_session(session_id: int, db: Session = Depends(get_db)):
 
 @router.get("/sessions/{session_id}/current-question")
 def get_current_question(session_id: int, db: Session = Depends(get_db)):
-    session = SESSIONS.get(session_id)
+    session = BotSessionRepository(db).get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Bot session not found")
 
@@ -260,6 +301,7 @@ def get_current_question(session_id: int, db: Session = Depends(get_db)):
         if first_question:
             session["CurrentQuestionID"] = first_question["id"]
             session["UpdatedAt"] = datetime.utcnow()
+            BotSessionRepository(db).save(session)
 
     return {
         "current_question": get_question(session.get("CurrentQuestionID")) if session.get("CurrentQuestionID") else None,
@@ -269,7 +311,7 @@ def get_current_question(session_id: int, db: Session = Depends(get_db)):
 
 @router.post("/sessions/{session_id}/verify-phone")
 def verify_phone(session_id: int, db: Session = Depends(get_db)):
-    session = SESSIONS.get(session_id)
+    session = BotSessionRepository(db).get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Bot session not found")
 
@@ -304,13 +346,8 @@ def verify_phone(session_id: int, db: Session = Depends(get_db)):
 @router.post("/sessions/{session_id}/answers")
 @router.post("/sessions/{session_id}/answers/")
 async def add_answer(session_id: int, request: Request, db: Session = Depends(get_db)):
-    global NEXT_ANSWER_ID
-
-    try:
-        llm_service.ensure_configured()
-    except RuntimeError as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
-
+    # אין כאן תנאי מקדים על מפתח API: בלי מפתח התשובות מגיעות מהנפילה
+    # המקומית (bot.llm._keyword_answer), והזרימה עצמה לא תלויה ב-LLM.
     payload_data = {}
     try:
         payload_data = await request.json()
@@ -333,7 +370,7 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
     else:
         payload = BotAnswerCreateDTO(QuestionID=None, AnswerText="", IsFinal=False)
 
-    session = SESSIONS.get(session_id)
+    session = BotSessionRepository(db).get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Bot session not found")
 
@@ -344,9 +381,38 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
     elif current_status != "IN_PROGRESS":
         raise HTTPException(status_code=400, detail="Session is not in progress")
 
-    question_id = payload.QuestionID or session.get("CurrentQuestionID") or "QUESTION_INTRO"
+    # השאלה שנשלחה מהלקוח חייבת להיות השאלה הנוכחית של השיחה — אחרת
+    # אפשר "לדלג" על שאלות חובה (למשל לשלוח שאלת שם במקום מספר טלפון).
+    # הלקוח הישן שולח QUESTION_INTRO ככינוי של שאלת הפתיחה (וטלפון), לכן
+    # מזהים אותה ביחד עם QUESTION_WELCOME. בכל מקרה אחר — חייב להתאים בדיוק.
+    WELCOME_ALIASES = {"QUESTION_INTRO", "QUESTION_WELCOME"}
+    if payload.QuestionID == "QUESTION_INTRO":
+        payload.QuestionID = "QUESTION_WELCOME"
+    # הלקוח שולח את שאלת השאלון האחרונה שהוצגה לו. אחרי שאלה נלווית
+    # ("מתי החופשה?") השאלון לא התקדם, ולכן השאלה שנשלחה עדיין נוכחית.
+    if payload.QuestionID and payload.QuestionID != session.get("CurrentQuestionID"):
+        previous_answer = (session.get("answers") or [None])[-1]
+        if isinstance(previous_answer, dict):
+            session_question_id = previous_answer.get("QuestionID")
+        else:
+            session_question_id = getattr(previous_answer, "QuestionID", None)
+        if payload.QuestionID == session_question_id:
+            session["CurrentQuestionID"] = payload.QuestionID
+            BotSessionRepository(db).save(session)
+
+    current_question_id = session.get("CurrentQuestionID")
+    same_question = (
+        payload.QuestionID in WELCOME_ALIASES and current_question_id in WELCOME_ALIASES
+    ) or payload.QuestionID == current_question_id
+    if payload.QuestionID and current_question_id and not same_question:
+        raise HTTPException(
+            status_code=409,
+            detail="התשובה לא תואמת את השאלה הנוכחית. רעננו את השיחה ונסו שוב.",
+        )
+
+    question_id = payload.QuestionID or current_question_id or "QUESTION_INTRO"
     effective_question_id = question_id
-    is_free_chat_turn = not payload.QuestionID and not session.get("CurrentQuestionID")
+    is_free_chat_turn = not payload.QuestionID and not current_question_id
     if question_id == "QUESTION_INTRO":
         effective_question_id = "QUESTION_WELCOME"
 
@@ -358,48 +424,100 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
     if is_free_chat_turn:
         parse_result = {"parsed": None, "next_question": None}
         parsed_value = None
+        inquiry_label = _safe_classify(payload.AnswerText, current_question_id)
     else:
-        parse_result = handle_answer(effective_question_id, payload.AnswerText, registration_type)
+        # הזרימה בוחרת את השאלה הבאה לפי סוג ההרשמה. בשאלת הסוג עצמה משתמשים
+        # בתשובה שהתקבלה עכשיו (ולא בגזירה כללית שתמיד מחזירה "יחידנית").
+        flow_registration_type = registration_type
+        if effective_question_id == "QUESTION_REGISTRATION_TYPE":
+            flow_registration_type = detect_group_intent(payload.AnswerText)
+        parse_result = handle_answer(
+            effective_question_id, payload.AnswerText, flow_registration_type
+        )
         parsed_value = parse_result.get("parsed")
 
-        if effective_question_id == "QUESTION_WELCOME":
+        # בדיקות התוכן חלות רק על תשובה אמיתית בשאלון. שאלה נלווית
+        # ("מתי החופשה?") אינה תשובה, ולכן לא נכשלת על "אימייל לא תקין".
+        # "unrelated" נחשב תשובה אם ערך השדה תקין (למשל "רחל כהן"), ואם
+        # הערך שגוי — ההודעה מוצגת כשאלה ושולחת בחזרה לשאלה הנוכחית.
+        inquiry_label = _safe_classify(payload.AnswerText, current_question_id)
+        is_form_answer = inquiry_label == "registration"
+        # "unrelated" נחשב תשובה רק אם הערך תקין *וגם* הטקסט אינו מנוסח כשאלה
+        # ("איך נבנה כוס תה?" כשעומדים על שאלת המייל). בלי סימן השאלה, שיחה
+        # צדדית כמו "מתי החופשה?" הייתה נשמרת בטעות כתשובת שם.
+        looks_like_question = "?" in (payload.AnswerText or "")
+        if (
+            not is_form_answer
+            and inquiry_label == "unrelated"
+            and not looks_like_question
+            and _is_valid_field_value(effective_question_id, payload.AnswerText)
+        ):
+            is_form_answer = True
+            inquiry_label = "registration"
+        if not is_form_answer and inquiry_label == "unrelated":
+            # המודל אמר "לא קשור" אבל ברירת המחדל המקומית זיהתה נושא מוכר
+            # ("החזרי לידה", "מתי החופשה?") — משתמשים בתווית הידע הזו לתשובה.
+            fallback_label = llm_module._fallback_classification(
+                payload.AnswerText, current_question_id
+            )
+            if fallback_label != "unrelated":
+                inquiry_label = fallback_label
+        if not is_form_answer:
+            parsed_value = None
+            # שאלה נלווית אינה מקדמת את השאלון — גם לא בשאלת המידע
+            # "סיכום ההעדפות" שאין לה ערך לבדיקה (למשל שאלת email).
+            parse_result = {"parsed": None, "next_question": None}
+
+        if is_form_answer and effective_question_id == "QUESTION_WELCOME":
             if not isinstance(parsed_value, dict) or not parsed_value.get("phone"):
                 raise HTTPException(status_code=400, detail="כדי להתחיל צריך להזין מספר טלפון תקין.")
-        if effective_question_id == "QUESTION_REGISTRATION_TYPE" and not parsed_value:
+        if is_form_answer and effective_question_id == "QUESTION_REGISTRATION_TYPE" and not parsed_value:
             raise HTTPException(status_code=400, detail="כתבי אם את יחידנית, חלק מקבוצה או מנהלת קבוצה.")
-        if effective_question_id == "QUESTION_NAME" and not parsed_value:
+        if is_form_answer and effective_question_id == "QUESTION_NAME" and not parsed_value:
             raise HTTPException(status_code=400, detail="לא הצלחתי לזהות שם מלא תקין.")
-        if effective_question_id == "QUESTION_EMAIL":
+        if is_form_answer and effective_question_id == "QUESTION_EMAIL":
             if not parsed_value or not is_valid_email(parsed_value):
-                raise HTTPException(status_code=400, detail="כתובת המייל לא תקינה, נסי שוב.")
-        if effective_question_id == "QUESTION_ACCESSIBILITY":
+                # הודעה מדויקת: אם הוקלדה כתובת אבל לא תקינה — מתקנים אותה;
+                # ואם בכלל לא הוקלדה כתובת — מבקשים להקליד.
+                typed = (payload.AnswerText or "").strip()
+                detail = (
+                    "כתובת המייל שכתבת אינה תקינה — נסי שוב, למשל name@example.com."
+                    if typed
+                    else "כדי להמשיך צריך להקליד כתובת מייל, למשל name@example.com."
+                )
+                raise HTTPException(status_code=400, detail=detail)
+        if is_form_answer and effective_question_id == "QUESTION_ACCESSIBILITY":
             acc = parse_accessibility(payload.AnswerText)
             if acc is None:
                 raise HTTPException(status_code=400, detail="לא הצלחתי להבין את תשובת הנגישות. כתבי 'כן' או 'לא'.")
             parsed_value = acc
-        if effective_question_id == "QUESTION_GROUP_NAME" and not parsed_value:
+        if is_form_answer and effective_question_id == "QUESTION_GROUP_NAME" and not parsed_value:
             raise HTTPException(status_code=400, detail="יש לציין שם קבוצה.")
-        if effective_question_id == "QUESTION_GROUP_SIZE" and not parsed_value:
+        if is_form_answer and effective_question_id == "QUESTION_GROUP_SIZE" and not parsed_value:
             raise HTTPException(status_code=400, detail="יש לציין מספר משתתפות תקין.")
-        if effective_question_id == "QUESTION_GROUP_PAYMENT" and parsed_value is None:
+        if is_form_answer and effective_question_id == "QUESTION_GROUP_PAYMENT" and parsed_value is None:
             raise HTTPException(status_code=400, detail="יש לציין אם התשלום קבוצתי או אישי.")
-        if effective_question_id == "QUESTION_PREFERENCE_PRIORITY" and not parsed_value:
+        if is_form_answer and effective_question_id == "QUESTION_PREFERENCE_PRIORITY" and not parsed_value:
             raise HTTPException(status_code=400, detail="לא הצלחתי לזהות את הדירוג. כתבי למשל 'נוף לים 1'.")
-        if effective_question_id == "QUESTION_PARTNER_REQUEST":
+        if is_form_answer and effective_question_id == "QUESTION_PARTNER_REQUEST":
             cleaned = payload.AnswerText.strip().lower()
             if cleaned and parsed_value is None and cleaned not in ("לא", "אין", "no", "none"):
                 raise HTTPException(status_code=400, detail="אנא צייני מספר טלפון תקין של החברה, או כתבי 'לא' אם אין חברה.")
-        if effective_question_id == "QUESTION_FINAL_CONFIRMATION":
+        if is_form_answer and effective_question_id == "QUESTION_FINAL_CONFIRMATION":
             confirmation = parse_yes_no(payload.AnswerText)
             if confirmation is None:
                 raise HTTPException(status_code=400, detail="כתבי כן או לא כדי לאשר סופית.")
             parsed_value = confirmation
 
-        if parsed_value is not None:
+        # סיווג ההודעה קובע אם היא תשובה לשאלון או שאלה נלווית ("מתי החופשה?").
+        # שאלה נלווית לא נשמרת כתשובה, והשאלון נשאר על אותה שאלה. תשובה
+        # שעברה בהצלחה את בדיקות השדה (למשל מספר טלפון תקין) נשמרת תמיד —
+        # גם אם הסיווג המסתבר של ה-LLM נפל ל"לא קשור".
+        if is_form_answer and parsed_value is not None:
             answers = session.get("answers") or []
             answers.append(
                 {
-                    "AnswerID": NEXT_ANSWER_ID,
+                    "AnswerID": _next_answer_id(session),
                     "SessionID": session_id,
                     "QuestionID": effective_question_id,
                     "AnswerText": payload.AnswerText,
@@ -411,7 +529,12 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
             session["answers"] = answers
             session_obj = SimpleNamespace(**session)
             bot_processor_service.process_answer(db, session_obj, effective_question_id, parsed_value)
-            NEXT_ANSWER_ID += 1
+            # אחרי תשובה תקינה מתקדמים לשאלה הבאה של הזרימה (אם יש).
+            if isinstance(parse_result.get("next_question"), dict):
+                session["CurrentQuestionID"] = parse_result["next_question"]["id"]
+            elif parse_result.get("next_question"):
+                session["CurrentQuestionID"] = parse_result["next_question"]
+            BotSessionRepository(db).save(session)
 
     saved_answer = session["answers"][-1] if session.get("answers") else None
 
@@ -420,8 +543,6 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
 
     session_obj = SimpleNamespace(**session)
     answers_after = _collect_session_answers(session_obj)
-    if effective_question_id and not is_free_chat_turn:
-        answers_after[effective_question_id] = saved_answer["ParsedValue"] if saved_answer else payload.AnswerText
 
     registration_type = _derive_registration_type(session_obj, answers_after, group)
     vacation_context, hotel_context = _get_vacation_context(db, session_obj)
@@ -464,7 +585,8 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
     )
 
     try:
-        inquiry = classify_user_message(payload.AnswerText, session.get("CurrentQuestionID"))
+        # אותה קריאה שכבר סיווגה את ההודעה לפני שמירת התשובה.
+        inquiry = inquiry_label
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"LLM classification failed: {str(exc)}")
 
@@ -472,15 +594,18 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
         try:
             message = answer_registration_message(payload.AnswerText, llm_context)
         except Exception:
-            message = _fallback_answer(payload.AnswerText, llm_context)
+            message = llm_service.answer(payload.AnswerText, llm_context)
 
         if not message or not str(message).strip():
-            message = _fallback_answer(payload.AnswerText, llm_context)
+            # גם כשהמודל "עונה" ריק, השאלה של המשתמשת מקבלת תשובה נושאית.
+            message = llm_service.answer(payload.AnswerText, llm_context)
 
-        response_next_question_id = next_question_id or session.get("CurrentQuestionID") or "QUESTION_WELCOME"
-
-        session["CurrentQuestionID"] = response_next_question_id or session.get("CurrentQuestionID")
+        # שאלה תוך כדי מילוי ("מתי החופשה?") היא שיחה צדדית ולא תשובה —
+        # לכן אין מה לקדם. קידום השאלה קורה כבר בשלב שמירת התשובה,
+        # ולכן רק קוראים את המצב המעודכן של השיחה.
+        response_next_question_id = session.get("CurrentQuestionID") or "QUESTION_WELCOME"
         session["UpdatedAt"] = datetime.utcnow()
+        BotSessionRepository(db).save(session)
 
         response = {
             "inquiry": inquiry,
@@ -514,6 +639,7 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
 
     session["CurrentQuestionID"] = next_question_id or session.get("CurrentQuestionID")
     session["UpdatedAt"] = datetime.utcnow()
+    BotSessionRepository(db).save(session)
 
     response_message = None
     if effective_question_id in {"QUESTION_ACCESSIBILITY", "QUESTION_PARTNER_REQUEST", "QUESTION_PREFERENCE_PRIORITY", "QUESTION_FINAL_CONFIRMATION"}:
@@ -553,10 +679,11 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
 
 @router.post("/sessions/{session_id}/complete")
 def complete_session(session_id: int, db: Session = Depends(get_db)):
-    session = SESSIONS.get(session_id)
+    session = BotSessionRepository(db).get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Bot session not found")
 
     session["Status"] = "COMPLETED"
     session["UpdatedAt"] = datetime.utcnow()
+    BotSessionRepository(db).save(session)
     return {"message": "Session completed", "session_id": session["SessionID"]}

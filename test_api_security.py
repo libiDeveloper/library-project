@@ -38,6 +38,11 @@ def test_valid_token_is_accepted():
     assert response.status_code != 401
 
 
+def test_public_endpoints_stay_open():
+    for path in ("/api/public/vacations", "/api/public/hotels", "/api/public/questions", "/api/health"):
+        assert anon_client.get(path).status_code == 200, path
+
+
 def test_bot_session_endpoint_stays_open():
     # דף ההרשמה הציבורי יוצר שיחה דרך הבוט.
     response = anon_client.post("/api/bot/sessions", json={"Phone": "0501234567"})

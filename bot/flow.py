@@ -96,6 +96,8 @@ QUESTIONS = [
     },
 ]
 
+FINAL_CONFIRMATION_QUESTION = next(q for q in QUESTIONS if q["id"] == "QUESTION_FINAL_CONFIRMATION")
+
 
 def get_question(question_id: str):
     if not question_id:
@@ -140,11 +142,11 @@ def next_question(current_question_id: str = None, registration_type: str | None
 
 def handle_answer(question_id: str, answer_text: str, registration_type: str | None = None):
     if question_id == "QUESTION_WELCOME":
+        # סוג ההרשמה נשאל בשאלה נפרדת (QUESTION_REGISTRATION_TYPE). אם כאן
+        # נשמור גם את ה"יחידנית"/"קבוצה" שעלולה להופיע בהודעת הפתיחה,
+        # ההשוואה בין השניים תצא לא עקבית והשאלה הבאה תישאר מאחור.
         return {
-            "parsed": {
-                "phone": parse_phone(answer_text),
-                "registration_type": detect_group_intent(answer_text),
-            },
+            "parsed": {"phone": parse_phone(answer_text)},
             "next_question": next_question(question_id, registration_type),
         }
 
@@ -208,9 +210,11 @@ def handle_answer(question_id: str, answer_text: str, registration_type: str | N
         }
 
     if question_id == "QUESTION_FINAL_CONFIRMATION":
+        confirmed = parse_yes_no(answer_text)
+        # "לא" אינו סיום הרשמה — השאלה נשארת פתוחה עד לאישור מפורש.
         return {
-            "parsed": parse_yes_no(answer_text),
-            "next_question": next_question(question_id, registration_type),
+            "parsed": confirmed,
+            "next_question": next_question(question_id, registration_type) if confirmed else FINAL_CONFIRMATION_QUESTION,
         }
 
     return {
