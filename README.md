@@ -203,6 +203,45 @@ CORS_ALLOW_ORIGINS=
 `GET /api/public/ai-status`, `GET /api/public/assistant` (GET/POST) ו-
 `POST /api/public/chat/start`, `POST /api/public/chat` (שיחת ההרשמה).
 
+### LLM (Claude)
+
+שיחת ההרשמה והעוזר של האתר עובדים דרך `bot/llm.py` (SDK רשמי `anthropic`):
+
+```bash
+# מפתח Claude — בלעדיו המערכת עובדת במצב מילות מפתח, והאתר מציין זאת בשקיפות
+ANTHROPIC_API_KEY=<key>
+LLM_MODEL_ANTHROPIC=claude-opus-5   # ברירת מחדל
+LLM_EFFORT=low                      # low / medium / high
+LLM_MAX_TOKENS=4000
+LLM_TIMEOUT=60
+
+# אופציונלי: ספק OpenAI-compatible במקום Anthropic
+LLM_PROVIDER=openai
+LLM_API_KEY=<key>
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-4o-mini
+```
+
+בלי מפתח (`/api/public/ai-status` מחזיר `live: false`) כל התשובות מגיעות
+מתבניות מקומיות מדויקות, והמערכת אינה מצהירה שהמודל פעיל.
+
+### Docker
+
+```bash
+docker build -t smart-stay .
+docker run -d --name smart-stay -p 8000:8000 \
+  -e DATABASE_URL="..." \
+  -e ADMIN_PASSWORD="..." \
+  -e APP_ENV=production \
+  -e CORS_ALLOW_ORIGINS="https://smart-stay.example.com" \
+  smart-stay
+```
+
+התמונה בונה את ה-frontend בשלב נפרד ומריצה את השרת כמשתמש לא-שורש.
+השרת רץ עם תהליך אחד (`--workers 1`) מפני שטוקני ההתחברות של המנהל
+נשמרים בזיכרון התהליך. טוקני המנהל עדיין נשמרים בזיכרון; שיחות הבוט כבר נשמרות
+במסד בטבלת `bot_sessions` (`models/BotSession.py`).
+
 ---
 
 ## ✅ Testing
@@ -212,9 +251,15 @@ CORS_ALLOW_ORIGINS=
 DATABASE_URL="sqlite:///./_t.db" python create_tables.py
 DATABASE_URL="sqlite:///./_t.db" pytest -q
 
+# בדיקות אבטחה — נקודות קצה פנימיות דורשות טוקן מנהל
+pytest test_api_security.py -v
+
 # בדיקות שיחה של הבוט
-pytest test_bot_inquiries.py -v
+pytest test_bot_inquiries.py tests/test_bot_session_persistence.py -v
 ```
+
+הבדיקות משתמשות ב-fixture `client` מ-`conftest.py`, שמצרף אוטומטית
+טוקן מנהל תקין. בדיקות אנונימיות משתמשות ב-`TestClient(app)` בלי כותרת.
 
 ---
 

@@ -1,0 +1,22 @@
+# לא מעבירים לתמונת Docker מה שנבנה מקומית או רגיש
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.db
+*.log
+_server.log
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+frontend/node_modules/
+frontend/dist/
+_outputs/
+solution.xlsx
+.idea/
+.vscode/
