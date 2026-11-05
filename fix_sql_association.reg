@@ -1,0 +1,16 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CLASSES_ROOT\.sql]
+@="sqlfile"
+
+[HKEY_CLASSES_ROOT\sqlfile]
+@="SQL Server Query File"
+
+[HKEY_CLASSES_ROOT\sqlfile\shell]
+@=""
+
+[HKEY_CLASSES_ROOT\sqlfile\shell\open]
+@=""
+
+[HKEY_CLASSES_ROOT\sqlfile\shell\open\command]
+@="\"C:\\Program Files (x86)\\Microsoft SQL Server Management Studio 18\\Common7\\IDE\\Ssms.exe\" \"%1\""
