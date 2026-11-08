@@ -173,20 +173,93 @@ DB_DRIVER=ODBC Driver 17 for SQL Server
 
 If no environment variables are set, the system defaults to SQLite (`smart_stay.db`).
 
+### Environment Variables (required in production)
+
+```bash
+# מנהל המערכת — סיסמה חייבת להיות מוגדרת בסביבת הפרודקשן
+ADMIN_PASSWORD=<strong-password>
+
+# development (ברירת מחדל) או production
+# בפרודקשן אין מקורות dev מורשים ל-CORS
+APP_ENV=production
+
+# מקורות מורשים ל-CORS, מופרדים בפסיק (רק כשה-frontend מתארח בדומיין אחר)
+# לדוגמה: https://smart-stay.example.com,https://www.smart-stay.example.com
+CORS_ALLOW_ORIGINS=
+```
+
+### Frontend
+
+ה-frontend (React + Vite) נמצא בתיקיית `frontend`. בזמן פיתוח מריצים
+`npm run dev` בתיקיית ה-frontend; השרת מזהה את מקור הפיתוח
+(`localhost:5173`) אוטומטית רק כש-`APP_ENV` אינו `production`.
+בפריסה מריצים `npm run build`, והשרת מגיש את `frontend/dist` מאותו דומיין —
+ואז אין צורך ב-CORS כלל.
+
+הגופנים (Heebo, Frank Ruhl Libre) ארוזים בחבילה (`@fontsource`) ואינם נטענים
+מ-Google Fonts — כך האתר נטען כראוי גם בסביבה מסוננת.
+
+האתר הציבורי נשען על נקודות הקצה `GET /api/public/vacations`,
+`GET /api/public/ai-status`, `GET /api/public/assistant` (GET/POST) ו-
+`POST /api/public/chat/start`, `POST /api/public/chat` (שיחת ההרשמה).
+
+### LLM (Claude)
+
+שיחת ההרשמה והעוזר של האתר עובדים דרך `bot/llm.py` (SDK רשמי `anthropic`):
+
+```bash
+# מפתח Claude — בלעדיו המערכת עובדת במצב מילות מפתח, והאתר מציין זאת בשקיפות
+ANTHROPIC_API_KEY=<key>
+LLM_MODEL_ANTHROPIC=claude-opus-5   # ברירת מחדל
+LLM_EFFORT=low                      # low / medium / high
+LLM_MAX_TOKENS=4000
+LLM_TIMEOUT=60
+
+# אופציונלי: ספק OpenAI-compatible במקום Anthropic
+LLM_PROVIDER=openai
+LLM_API_KEY=<key>
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-4o-mini
+```
+
+בלי מפתח (`/api/public/ai-status` מחזיר `live: false`) כל התשובות מגיעות
+מתבניות מקומיות מדויקות, והמערכת אינה מצהירה שהמודל פעיל.
+
+### Docker
+
+```bash
+docker build -t smart-stay .
+docker run -d --name smart-stay -p 8000:8000 \
+  -e DATABASE_URL="..." \
+  -e ADMIN_PASSWORD="..." \
+  -e APP_ENV=production \
+  -e CORS_ALLOW_ORIGINS="https://smart-stay.example.com" \
+  smart-stay
+```
+
+התמונה בונה את ה-frontend בשלב נפרד ומריצה את השרת כמשתמש לא-שורש.
+השרת רץ עם תהליך אחד (`--workers 1`) מפני שטוקני ההתחברות של המנהל
+נשמרים בזיכרון התהליך. טוקני המנהל עדיין נשמרים בזיכרון; שיחות הבוט כבר נשמרות
+במסד בטבלת `bot_sessions` (`models/BotSession.py`).
+
 ---
 
 ## ✅ Testing
 
 ```bash
-# Run smoke tests
-pytest test_api_smoke.py -v
+# כל הבדיקות (SQLite זמני)
+DATABASE_URL="sqlite:///./_t.db" python create_tables.py
+DATABASE_URL="sqlite:///./_t.db" pytest -q
 
-# Test database connection
-python test_connection.py
+# בדיקות אבטחה — נקודות קצה פנימיות דורשות טוקן מנהל
+pytest test_api_security.py -v
 
-# Test specific module
-pytest test_api.py::TestAssignment -v
+# בדיקות שיחה של הבוט
+pytest test_bot_inquiries.py tests/test_bot_session_persistence.py -v
 ```
+
+הבדיקות משתמשות ב-fixture `client` מ-`conftest.py`, שמצרף אוטומטית
+טוקן מנהל תקין. בדיקות אנונימיות משתמשות ב-`TestClient(app)` בלי כותרת.
 
 ---
 

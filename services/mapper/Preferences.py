@@ -50,4 +50,12 @@ class PreferencesService:
         return {"deleted": True}
 
 
+# שמות נרדפות קצרים: ה-Controller קורא ל-get_all/get_by_id/create/delete,
+# והן מפנות לאותן מתודות שהקוד הקיים מגדיר.
+PreferencesService.get_all = PreferencesService.get_all_preferences
+PreferencesService.get_by_id = PreferencesService.get_preference_by_id
+PreferencesService.create = PreferencesService.create_preference
+PreferencesService.delete = PreferencesService.delete_preference
+PreferencesService.update = PreferencesService.update_preference
+
 preferences_service = PreferencesService()

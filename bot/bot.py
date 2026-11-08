@@ -51,4 +51,4 @@ def classify_user_message(
     user_message: str,
     current_question_id: str | None = None,
 ) -> str:
-    return llm_service.classify_message(user_message, current_question=current_question_id)
+    return llm_service.classify_message(message=user_message, current_question=current_question_id)

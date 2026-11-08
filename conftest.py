@@ -1,26 +1,24 @@
-"""מגדיר מסד SQLite זמני לבדיקות *לפני* טעינת האפליקציה (שמתחברת למסד ב-import)."""
-import os
-import sys
-import uuid
+"""תשתית בדיקות משותפת.
 
-_TEST_DB_PATH = os.path.join(os.path.dirname(__file__), f"_pytest_{uuid.uuid4().hex}.db")
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{_TEST_DB_PATH}")
+הנתיבים הפנימיים (users, hotels, vacations וכו') מוגנים בטוקן אדמין.
+בדיקות ה-API הוותיקות בודקות את הקריאה עצמה, לכן הן מקבלות TestClient
+שמצרף אוטומטית טוקן אדמין לכל בקשה ל-/api/ — בלי לשנות את הבדיקות עצמן.
+בדיקות ההרשאות עצמן (test_api_security.py) יוצרות לקוח רגיל, בלי הטוקן.
+"""
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
+import pytest
+from fastapi.testclient import TestClient
 
-import pytest  # noqa: E402
-
-from database.base import Base  # noqa: E402
-from database.connection import engine  # noqa: E402
-import models  # noqa: F401,E402
+from controllers.AdminController import create_admin_token
+from main import app
 
 
-@pytest.fixture(scope="session", autouse=True)
-def _create_schema():
-    Base.metadata.create_all(bind=engine)
-    yield
-    engine.dispose()
-    if os.path.exists(_TEST_DB_PATH):
-        os.remove(_TEST_DB_PATH)
+@pytest.fixture
+def admin_headers():
+    token = create_admin_token("admin")
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def client(admin_headers):
+    return TestClient(app, headers=admin_headers)

@@ -19,7 +19,7 @@ def _reset():
 
 def test_change_password_endpoint_is_removed():
     """החלפת סיסמה בזמן ריצה הוסרה — הסיסמה נקבעת רק ב-ADMIN_PASSWORD."""
-    token = client.post('/admin/login', json={'password': 'real-password'}).json()['access_token']
+    token = client.post('/api/admin/login', json={'password': 'real-password'}).json()['access_token']
     response = client.post(
         '/admin/change-password',
         json={'current_password': 'real-password', 'new_password': 'new-password'},
@@ -29,6 +29,6 @@ def test_change_password_endpoint_is_removed():
 
 
 def test_password_from_env_still_works_after_rejected_attempt():
-    client.post('/admin/login', json={'password': 'guess'})
-    response = client.post('/admin/login', json={'password': 'real-password'})
+    client.post('/api/admin/login', json={'password': 'guess'})
+    response = client.post('/api/admin/login', json={'password': 'real-password'})
     assert response.status_code == 200

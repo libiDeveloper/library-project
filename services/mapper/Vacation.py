@@ -33,6 +33,7 @@ class VacationService:
             BasicCost=payload.BasicCost,
             NumberOfRooms=payload.NumberOfRooms,
             NumberOfFloors=payload.NumberOfFloors,
+            IsPublished=payload.IsPublished,
         )
         return VacationRepository(db).create(vacation)
 
@@ -55,6 +56,8 @@ class VacationService:
             vacation.NumberOfRooms = payload.NumberOfRooms
         if payload.NumberOfFloors is not None:
             vacation.NumberOfFloors = payload.NumberOfFloors
+        if payload.IsPublished is not None:
+            vacation.IsPublished = payload.IsPublished
         return repo.update(vacation)
 
     def delete_vacation(self, db: Session, vacation_id: int):

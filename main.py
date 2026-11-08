@@ -1,39 +1,54 @@
-from fastapi import FastAPI, HTTPException, Request
+import os
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.exc import IntegrityError
-from dotenv import load_dotenv
-import os
 
 load_dotenv()
 
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 app = FastAPI(
     title="Smart Stay API",
     version="1.0.0"
 )
 
-allowed_origins = [
-    "http://localhost",
-    "http://127.0.0.1",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+# פרודקשן: השרת מגיש את האתר ואת ה-API מאותו מקור, ולכן אין צורך ב-CORS.
+# רשימת המקורות המורשים מגיעה ממשתנה הסביבה CORS_ALLOW_ORIGINS (מופרד בפסיקים);
+# ב-development מאפשרים גם את שרת הפיתוח של Vite.
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+IS_DEVELOPMENT = APP_ENV not in {"production", "prod"}
 
+allowed_origins: list[str] = []
 extra_origins = os.getenv("CORS_ALLOW_ORIGINS", "")
 if extra_origins.strip():
     allowed_origins.extend(
         [origin.strip() for origin in extra_origins.split(",") if origin.strip()]
     )
 
+dev_origin_regex = None
+if IS_DEVELOPMENT:
+    allowed_origins.extend(
+        [
+            "http://localhost",
+            "http://127.0.0.1",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ]
+    )
+    dev_origin_regex = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=dev_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 # ==========================
 # IMPORT ROUTERS
 # ==========================
@@ -58,89 +73,60 @@ from controllers.PriceController import router as price_router
 from controllers.PartnerRequestsController import router as partner_requests_router
 from controllers.BotController import router as bot_router
 from controllers.AdminController import router as admin_router
-
-@app.post("/chat/message")
-def chat_message(payload: dict):
-    message = (payload.get("message") or "").strip()
-    if not message:
-        raise HTTPException(status_code=400, detail="Message is required")
-
-    from datetime import datetime
-    from bot.bot import BOT_NAME, answer_registration_message, build_bot_context
-    from controllers.BotController import SESSIONS
-
-    session_id = payload.get("session_id")
-    if session_id is None:
-        session_id = 1
-
-    session = SESSIONS.get(session_id)
-    if not session:
-        session = {
-            "SessionID": session_id,
-            "UserID": None,
-            "VacationID": payload.get("vacation_id"),
-            "GroupID": payload.get("group_id"),
-            "Phone": payload.get("phone") or "",
-            "Status": "IN_PROGRESS",
-            "CurrentQuestionID": None,
-            "CreatedAt": datetime.utcnow(),
-            "UpdatedAt": datetime.utcnow(),
-            "answers": [],
-        }
-        SESSIONS[session_id] = session
-
-    session["Status"] = "IN_PROGRESS"
-    session["UpdatedAt"] = datetime.utcnow()
-
-    context = build_bot_context(
-        session_id=session_id,
-        phone=session.get("Phone"),
-        registration_type=payload.get("registration_type"),
-        user_name=payload.get("user_name"),
-        current_question={"id": session.get("CurrentQuestionID")},
-        next_question={},
-        vacation={"vacation_id": session.get("VacationID")},
-        hotel={},
-        preference_inventory=[],
-        db_answers={},
-        missing_required_fields=[],
-        final_confirmation_ready=False,
-        partner_request={},
-    )
-
-    reply = answer_registration_message(message, context)
-
-    return {
-        "bot_name": BOT_NAME,
-        "reply": reply,
-        "session_id": session_id,
-        "next_question": None,
-    }
+from controllers.PublicController import router as public_router
 
 # ==========================
 # REGISTER ROUTERS
 # ==========================
+# כל נתיבי ה-API נמצאים תחת /api — כך ה-Frontend פונה תמיד ל-/api/...,
+# ובפרודקשן השרת מגיש את האתר ואת ה-API מאותו מקור (בלי בעיות CORS).
+API_PREFIX = "/api"
 
-app.include_router(users_router)
-app.include_router(hotels_router)
-app.include_router(rooms_router)
-app.include_router(vacations_router)
-app.include_router(groups_router)
-app.include_router(group_members_router)
-app.include_router(workers_router)
-app.include_router(permissions_router)
-app.include_router(preferences_router)
-app.include_router(vacationers_router)
-app.include_router(placements_router)
-app.include_router(assignments_router)
-app.include_router(customer_preferences_router)
-app.include_router(hotel_preferences_router)
-app.include_router(room_preferences_router)
-app.include_router(preference_price_router)
-app.include_router(price_router)
-app.include_router(partner_requests_router)
-app.include_router(bot_router)
-app.include_router(admin_router)
+for api_router in (
+    public_router,
+    users_router,
+    hotels_router,
+    rooms_router,
+    vacations_router,
+    groups_router,
+    group_members_router,
+    workers_router,
+    permissions_router,
+    preferences_router,
+    vacationers_router,
+    placements_router,
+    assignments_router,
+    customer_preferences_router,
+    hotel_preferences_router,
+    room_preferences_router,
+    preference_price_router,
+    price_router,
+    partner_requests_router,
+    bot_router,
+    admin_router,
+):
+    app.include_router(api_router, prefix=API_PREFIX)
+
+
+PERMISSION_TYPES = ("ADMIN", "SECRETARY", "GROUP_MANAGER")
+
+
+@app.on_event("startup")
+def ensure_permission_types():
+    """מוודא ששלושת סוגי ההרשאה קיימים — כך רשימת ההרשאות במסך המזכירות אינה ריקה."""
+    from database.dependencies import SessionLocal
+    from models import Permission
+
+    db = SessionLocal()
+    try:
+        existing = {row.AuthorizationType for row in db.query(Permission).all()}
+        for permission_type in PERMISSION_TYPES:
+            if permission_type not in existing:
+                db.add(Permission(AuthorizationType=permission_type))
+        db.commit()
+    finally:
+        db.close()
+
 
 @app.exception_handler(IntegrityError)
 async def integrity_error_handler(request: Request, exc: IntegrityError):
@@ -153,6 +139,56 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
         },
     )
 
-@app.get("/")
-def root():
-    return {"message": "Smart Stay API Running"}
+
+@app.get(f"{API_PREFIX}/health")
+def health():
+    return {"status": "ok", "service": "Smart Stay API"}
+
+
+# ==========================
+# FRONTEND (production build)
+# ==========================
+# אחרי `npm run build` בתיקיית frontend/dist, השרת מגיש את האתר עצמו.
+# ב-dev האתר רץ ב-Vite (פורט 5173) ומדבר עם ה-API דרך proxy.
+# ההגדרה רשומה אחרונה כדי לא להסתיר את נתיבי ה-API.
+FRONTEND_DIST = os.path.join(os.path.dirname(__file__), "frontend", "dist")
+
+
+class SpaStaticFiles(StaticFiles):
+    """StaticFiles שיודע להחזיר את index.html עבור נתיבי React Router.
+
+    בקשה ל-/register או /admin/assignment היא עמוד של האפליקציה ולא קובץ —
+    במקום 404 מחזירים את ה-SPA, וה-Router מציג את העמוד המתאים.
+    """
+
+    async def get_response(self, path: str, scope):
+        # נתיב API שלא קיים — 404 של JSON ולא עמוד מהאתר.
+        # (ב-Starlette הנתיב מגיע עם המפריד של המערכת, לכן מנרמלים.)
+        normalized = path.replace("\\", "/")
+        if normalized == "api" or normalized.startswith("api/"):
+            raise StarletteHTTPException(status_code=404, detail="Not Found")
+
+        try:
+            response = await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404:
+                raise
+            response = None
+        if response is not None and response.status_code != 404:
+            return response
+        if scope["method"] not in ("GET", "HEAD"):
+            raise StarletteHTTPException(status_code=404)
+        return await super().get_response("index.html", scope)
+
+
+if os.path.isdir(FRONTEND_DIST):
+    app.mount("/", SpaStaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
+else:
+
+    @app.get("/")
+    def root():
+        return {
+            "message": "Smart Stay API Running",
+            "docs": "/docs",
+            "hint": "להרצת האתר: npm run build בתיקיית frontend",
+        }

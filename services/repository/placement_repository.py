@@ -23,6 +23,20 @@ class PlacementRepository:
     def get_available(self):
         return self.db.query(Placement).all()
 
+    def delete_by_vacation_id(self, vacation_id: int) -> int:
+        """מחיקת כל השיבוצים הקודמים של הנופש — לפני הרצה חדשה."""
+        vacationers_ids = (
+            self.db.query(VacationersCustomers.VacationIDForCustomers)
+            .filter(VacationersCustomers.VacationID == vacation_id)
+        )
+        deleted = (
+            self.db.query(Placement)
+            .filter(Placement.VacationersCustomersID.in_(vacationers_ids))
+            .delete(synchronize_session=False)
+        )
+        self.db.commit()
+        return deleted
+
     def get_by_id(self, placement_id: int):
         return self.db.query(Placement).filter(Placement.PlacementID == placement_id).first()
 

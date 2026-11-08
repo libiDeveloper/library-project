@@ -16,7 +16,8 @@ class VacationersCustomersService:
         return item
 
     def by_group(self, db: Session, group_id: int):
-        return VacationersCustomersRepository(db).get_by_group_id(group_id)
+        # אין קישור ישיר בין רשומת הנרשמת לקבוצה; חברות קבוצה מסומנות ב-GroupMemberNumber.
+        return VacationersCustomersRepository(db).get_group_members()
 
     def by_vacation(self, db: Session, vacation_id: int):
         return VacationersCustomersRepository(db).get_by_vacation_id(vacation_id)
@@ -26,6 +27,9 @@ class VacationersCustomersService:
 
     def get_unassigned(self, db: Session):
         return VacationersCustomersRepository(db).get_unassigned()
+
+    def get_assigned(self, db: Session):
+        return VacationersCustomersRepository(db).get_assigned()
 
     def create(self, db: Session, payload):
         item = VacationersCustomers(

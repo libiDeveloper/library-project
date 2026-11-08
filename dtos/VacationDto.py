@@ -11,6 +11,7 @@ class VacationBase(BaseModel):
     BasicCost: float
     NumberOfRooms: int
     NumberOfFloors: int
+    IsPublished: bool = True
 
 
 class VacationCreateDTO(VacationBase):
@@ -25,6 +26,7 @@ class VacationUpdateDTO(BaseModel):
     BasicCost: float | None = None
     NumberOfRooms: int | None = None
     NumberOfFloors: int | None = None
+    IsPublished: bool | None = None
 
 
 class VacationDTO(VacationBase):

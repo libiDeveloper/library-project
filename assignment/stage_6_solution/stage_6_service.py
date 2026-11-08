@@ -42,7 +42,8 @@ def run_stage_6(
 
     save_placements(
         placements,
-        db_session
+        db_session,
+        vacation_id=vacation_id
     )
 
     # 4️⃣ יצוא Excel

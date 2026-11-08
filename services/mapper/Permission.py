@@ -18,6 +18,13 @@ class PermissionService:
     def by_type(self, db: Session, type_name: str):
         return PermissionRepository(db).get_by_type(type_name)
 
+    def id_by_type(self, db: Session, type_name: str):
+        """מזהה הרשאה לפי שם הסוג; 404 אם לא קיים."""
+        matches = PermissionRepository(db).get_by_type(type_name)
+        if not matches:
+            raise HTTPException(status_code=404, detail=f"Permission '{type_name}' not found")
+        return matches[0].AuthorizationID
+
     def create(self, db: Session, payload):
         item = Permission(
             AuthorizationType=payload.AuthorizationType,

@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    Boolean,
     Column,
     Integer,
     Float,
@@ -50,6 +51,14 @@ class Vacation(Base):
 
     NumberOfFloors = Column(
         Integer
+    )
+
+    # האם להציג את הנופש באתר הציבורי (טיוטה או נופש שהסתיים — לא)
+    IsPublished = Column(
+        Boolean,
+        default=False,
+        server_default="0",
+        nullable=False
     )
 
     hotel = relationship(

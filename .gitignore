@@ -35,3 +35,14 @@ _outputs/
 Thumbs.db
 .Desktop.ini
 .DS_Store
+
+# === Frontend ===
+frontend/node_modules/
+frontend/dist/
+
+# === לוגים מקומיים ===
+_server.log
+*.log
+
+# === חומרי גלם (עיצובים, PDF, תמונות מקור) ===
+תוספות/
