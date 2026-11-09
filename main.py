@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
@@ -10,9 +11,35 @@ from sqlalchemy.exc import IntegrityError
 
 load_dotenv()
 
+PERMISSION_TYPES = ("ADMIN", "SECRETARY", "GROUP_MANAGER")
+
+
+def ensure_permission_types() -> None:
+    """מוודא ששלושת סוגי ההרשאה קיימים — כך רשימת ההרשאות במסך המזכירות אינה ריקה."""
+    from database.dependencies import SessionLocal
+    from models import Permission
+
+    db = SessionLocal()
+    try:
+        existing = {row.AuthorizationType for row in db.query(Permission).all()}
+        for permission_type in PERMISSION_TYPES:
+            if permission_type not in existing:
+                db.add(Permission(AuthorizationType=permission_type))
+        db.commit()
+    finally:
+        db.close()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    ensure_permission_types()
+    yield
+
+
 app = FastAPI(
     title="Smart Stay API",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 # פרודקשן: השרת מגיש את האתר ואת ה-API מאותו מקור, ולכן אין צורך ב-CORS.
@@ -106,26 +133,6 @@ for api_router in (
     admin_router,
 ):
     app.include_router(api_router, prefix=API_PREFIX)
-
-
-PERMISSION_TYPES = ("ADMIN", "SECRETARY", "GROUP_MANAGER")
-
-
-@app.on_event("startup")
-def ensure_permission_types():
-    """מוודא ששלושת סוגי ההרשאה קיימים — כך רשימת ההרשאות במסך המזכירות אינה ריקה."""
-    from database.dependencies import SessionLocal
-    from models import Permission
-
-    db = SessionLocal()
-    try:
-        existing = {row.AuthorizationType for row in db.query(Permission).all()}
-        for permission_type in PERMISSION_TYPES:
-            if permission_type not in existing:
-                db.add(Permission(AuthorizationType=permission_type))
-        db.commit()
-    finally:
-        db.close()
 
 
 @app.exception_handler(IntegrityError)
