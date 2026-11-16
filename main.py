@@ -21,7 +21,11 @@ def ensure_permission_types() -> None:
 
     db = SessionLocal()
     try:
-        existing = {row.AuthorizationType for row in db.query(Permission).all()}
+        # AuthorizationType נשמר כחבר ב-PermissionTypeEnum — משווים לפי הערך (מחרוזת)
+        existing = {
+            getattr(row.AuthorizationType, "value", row.AuthorizationType)
+            for row in db.query(Permission).all()
+        }
         for permission_type in PERMISSION_TYPES:
             if permission_type not in existing:
                 db.add(Permission(AuthorizationType=permission_type))
