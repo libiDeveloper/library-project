@@ -19,6 +19,7 @@ from models import (
     Placement,
     Preferences,
     Room,
+    User,
     Vacation,
     VacationersCustomers,
 )
@@ -97,6 +98,14 @@ def _get_vacation_or_404(db: Session, vacation_id: int) -> Vacation:
     return vacation
 
 
+def _phone_key(phone: str | None) -> str:
+    """מפתח השוואה לטלפון: ספרות בלבד, וקידומת ‎+972‎ מומרת ל‑0 — "0501…" ו‑"‎+972-50-1…" אותו מספר."""
+    digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+    if digits.startswith("972"):
+        digits = "0" + digits[3:]
+    return digits
+
+
 @router.get("/vacations/{vacation_id}")
 def public_vacation(vacation_id: int, db: Session = Depends(get_db)):
     vacation = _get_vacation_or_404(db, vacation_id)
@@ -121,12 +130,16 @@ def public_vacation(vacation_id: int, db: Session = Depends(get_db)):
 
 @router.get("/vacations")
 def public_vacations(db: Session = Depends(get_db)):
-    """נופשים שפורסמו באתר וטרם הסתיימו — לשימוש במסך בחירת נופש."""
+    """נופשים שפורסמו באתר וטרם הסתיימו — לשימוש במסך בחירת נופש.
+
+    נופש שהסתיים אינו מוצג (אין לאן להירשם), ופרסום נופש עבר עדיין אפשרי
+    כדי שההרשמות והשיבוצים שהתקבלו לא ייעלמו — ולכן כאן מוחרג מהרשימה בלבד.
+    """
     today = date.today()
     vacations = (
         db.query(Vacation)
         .filter(Vacation.IsPublished.is_(True), Vacation.EndV >= today)
-        .order_by(Vacation.StartV)
+        .order_by(Vacation.StartV.desc(), Vacation.VacationID.desc())
         .all()
     )
     hotels = {hotel.HotelID: hotel for hotel in db.query(Hotel).all()}
@@ -227,16 +240,17 @@ def public_my_placement(
     """השיבוץ של הנופשת עצמה — לפי מספר הטלפון שהיא הזינה בהרשמה."""
     _get_vacation_or_404(db, vacation_id)
 
-    normalized = "".join(ch for ch in (phone or "") if ch.isdigit())
-    if len(normalized) < 9:
+    digits = _phone_key(phone)
+    if not digits:
+        raise HTTPException(status_code=400, detail="צריך להזין מספר טלפון")
+    if len(digits) < 9:
         raise HTTPException(status_code=400, detail="מספר טלפון לא תקין")
 
-    candidates = UserRepository(db).get_all()
     user = next(
         (
             candidate
-            for candidate in candidates
-            if "".join(ch for ch in (candidate.Phone or "") if ch.isdigit()) == normalized
+            for candidate in UserRepository(db).get_all()
+            if _phone_key(candidate.Phone) == digits
         ),
         None,
     )

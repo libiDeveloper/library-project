@@ -1,0 +1,468 @@
+/*
+   עמודי הציבור הפנימיים — הרשמה, השיבוץ שלי ולוח השער שלהן
+   ------------------------------------------------------------------
+   ממשיך את השפה של דף הבית: כותרת עמוד ענקית על רקע ים, כרטיסי
+   בחירת נופש זוהרים, פס התקדמות בשלבים וכרטיסי נתונים נקיים.
+*/
+
+/* ---------- כותרת עמוד ---------- */
+
+.page-hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: clamp(1.75rem, 4vw, 2.75rem);
+  border-radius: var(--radius-xl);
+  color: #fff;
+  background: radial-gradient(600px 320px at 88% -20%, rgba(108, 207, 220, 0.42), transparent 62%),
+    radial-gradient(420px 300px at 0% 120%, rgba(232, 163, 61, 0.22), transparent 62%),
+    linear-gradient(150deg, var(--sea-900), var(--sea-800) 62%, #0d5a6e);
+  box-shadow: var(--shadow-lg);
+}
+
+.page-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto -40px -70px auto;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 28px rgba(255, 255, 255, 0.04);
+  pointer-events: none;
+}
+
+.page-hero__text {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  max-width: 58ch;
+}
+
+.page-hero__text .eyebrow {
+  margin: 0;
+  color: var(--turquoise-bright);
+}
+
+.page-hero__text .eyebrow::before {
+  background: var(--turquoise-bright);
+}
+
+.page-hero__text h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.1rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.page-hero__text p {
+  margin: 0;
+  max-width: 56ch;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 1.02rem;
+}
+
+.page-hero--compact {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* "כרטיס טיסה" של הנופש הנבחר */
+.page-hero__ticket {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 15rem;
+  padding: 1.05rem 1.3rem;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+}
+
+.page-hero__ticket-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.page-hero__ticket strong {
+  font-family: var(--font-accent);
+  font-size: 1.1rem;
+  color: #fff;
+}
+
+.page-hero__ticket > span:not(.page-hero__ticket-label):not(.page-hero__ticket-price) {
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.page-hero__ticket-price {
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.22);
+  font-family: var(--font-accent);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.page-hero__ticket-price small {
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- הרשמה ---------- */
+
+.register-page {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.flow-progress {
+  list-style: none;
+  display: flex;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+.flow-progress li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.9rem 0.45rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.flow-progress li span {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  background: var(--surface-3);
+  color: var(--ink-soft);
+}
+
+.flow-progress li[data-state='current'] {
+  color: var(--sea-900);
+  border-color: var(--turquoise);
+  background: var(--turquoise-soft);
+  box-shadow: 0 4px 14px rgba(26, 163, 181, 0.18);
+}
+
+.flow-progress li[data-state='current'] span {
+  background: linear-gradient(150deg, var(--turquoise-bright), var(--turquoise));
+  color: #fff;
+}
+
+.flow-progress li[data-state='done'] {
+  color: var(--success);
+  border-color: var(--success-line);
+}
+
+.flow-progress li[data-state='done'] span {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+/* פאנל בחירת נופש */
+.pick-panel {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(170deg, var(--surface), var(--surface-2));
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.pick-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.pick-panel__head h2 {
+  margin: 0;
+  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.7rem);
+}
+
+.pick-grid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.pick-card {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 1.5rem 1.4rem 1.35rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+  transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.pick-card::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--turquoise), var(--turquoise-bright) 55%, var(--gold));
+}
+
+.pick-card:hover,
+.pick-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: transparent;
+  box-shadow: var(--shadow-lg);
+  outline: none;
+}
+
+.pick-card__flag {
+  justify-self: start;
+  margin-bottom: 0.55rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--success);
+  background: var(--success-soft);
+  border: 1px solid var(--success-line);
+}
+
+.pick-card__dates {
+  font-family: var(--font-accent);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--sea-800);
+}
+
+.pick-card__hotel {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.pick-card__hotel svg {
+  width: 17px;
+  height: 17px;
+  color: var(--sand);
+  flex: none;
+}
+
+.pick-card__foot {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--line);
+}
+
+.pick-card__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(150deg, var(--turquoise), var(--primary));
+  box-shadow: 0 8px 18px rgba(15, 106, 128, 0.24);
+  transition: filter 0.2s ease;
+}
+
+.pick-card:hover .pick-card__go {
+  filter: brightness(1.07);
+}
+
+/* הערה לצד הטופס */
+.assist-note {
+  display: flex;
+  gap: 0.85rem;
+  align-items: start;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, #f3fbfc, var(--turquoise-soft));
+  border: 1px solid #bde6ec;
+}
+
+.assist-note__icon {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: none;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(150deg, var(--turquoise-bright), var(--turquoise));
+  box-shadow: 0 6px 14px rgba(26, 163, 181, 0.28);
+}
+
+.assist-note__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.assist-note strong {
+  font-family: var(--font-accent);
+  font-size: 0.98rem;
+  color: var(--sea-800);
+}
+
+/* ---------- השיבוץ שלי ---------- */
+
+.placement-page .lookup-card {
+  border-top: 3px solid var(--turquoise);
+}
+
+.placement-card {
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+
+.placement-card__banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.4rem 1.5rem;
+  color: #fff;
+  background: radial-gradient(420px 240px at 90% -40%, rgba(108, 207, 220, 0.5), transparent 62%),
+    linear-gradient(150deg, var(--sea-900), var(--primary));
+}
+
+.placement-card__banner .eyebrow {
+  margin: 0;
+  color: var(--turquoise-bright);
+}
+
+.placement-card__banner .eyebrow::before {
+  background: var(--turquoise-bright);
+}
+
+.placement-card__banner h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.3rem);
+}
+
+.placement-card > :not(.placement-card__banner) {
+  margin-inline: 1.5rem;
+}
+
+.placement-card > :last-child {
+  margin-bottom: 1.5rem;
+}
+
+.placement-card > :nth-child(2) {
+  margin-top: 1.4rem;
+}
+
+.placement-stats {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.placement-stat {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.placement-stat small {
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.placement-stat b {
+  font-family: var(--font-accent);
+  font-size: 1.45rem;
+  color: var(--sea-800);
+}
+
+.placement-stat--price {
+  background: linear-gradient(150deg, #fff8ec, var(--gold-soft));
+  border-color: #f3dcb2;
+}
+
+.placement-stat--price b {
+  color: #9a6410;
+}
+
+.roommates {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.roommates > small {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.roommates__list {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.roommate-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid #c7e6ea;
+}
+
+/* ---------- רגישות לרוחב ---------- */
+
+@media (max-width: 760px) {
+  .page-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-hero__ticket {
+    min-width: 0;
+  }
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AdminLayout } from '../../components/Layout'
 import { Alert, Card, Empty, Field, Spinner } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
+import { compareText } from '../../lib/sort'
 import type { Permission, PermissionType, Worker } from '../../lib/types'
 
 interface WorkerForm {
@@ -49,7 +50,14 @@ export default function Secretaries() {
     setError('')
     api
       .get<Worker[]>('/workers/')
-      .then((list) => setWorkers([...list].sort((a, b) => (a.Name ?? '').localeCompare(b.Name ?? '', 'he'))))
+      // לפי שם; בשם זהה — לפי תעודת הזהות, כדי שעובדת חדשה לא "תיעלם" בין השמות.
+      .then((list) =>
+        setWorkers(
+          [...list].sort(
+            (a, b) => compareText(a.Name, b.Name) || a.IDCard - b.IDCard,
+          ),
+        ),
+      )
       .catch((err: unknown) => {
         setWorkers([])
         setError(err instanceof ApiError ? err.message : 'לא ניתן לטעון את רשימת העובדות.')

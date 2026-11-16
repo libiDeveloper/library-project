@@ -20,6 +20,7 @@ def build_bot_context(
     missing_required_fields: list[str] | None = None,
     final_confirmation_ready: bool | None = None,
     partner_request: dict[str, Any] | None = None,
+    chosen_preferences: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     return {
         "session_id": session_id,
@@ -37,6 +38,7 @@ def build_bot_context(
         "missing_required_fields": missing_required_fields or [],
         "final_confirmation_ready": final_confirmation_ready,
         "partner_request": partner_request or {},
+        "chosen_preferences": chosen_preferences or [],
     }
 
 

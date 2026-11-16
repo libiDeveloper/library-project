@@ -7,7 +7,7 @@ class VacationBase(BaseModel):
     HotelID: int
     StartV: date
     EndV: date
-    Program: Optional[str]
+    Program: Optional[str] = None
     BasicCost: float
     NumberOfRooms: int
     NumberOfFloors: int

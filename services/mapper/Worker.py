@@ -34,18 +34,37 @@ class WorkerService:
     def by_authorization(self, db: Session, auth_id: int):
         return WorkerRepository(db).get_by_authorization(auth_id)
 
+    @staticmethod
+    def _parse_id_card(value, present: bool) -> int | None:
+        """תעודת זהות מהטופס: ריקה = מזהה פנימי, טקסט = חייב להיות 5–9 ספרות."""
+        if not present:
+            return None
+        if isinstance(value, int):
+            id_card = value
+        else:
+            text = "".join(ch for ch in str(value or "") if ch.isdigit())
+            if not text:
+                return None
+            id_card = int(text)
+        if not 5 <= len(str(id_card)) <= 9:
+            raise HTTPException(status_code=400, detail="תעודת זהות חייבת להכיל 5–9 ספרות")
+        return id_card
+
     def create(self, db: Session, payload):
         repo = WorkerRepository(db)
-        if payload.IDCard is not None:
+        id_card = self._parse_id_card(
+            getattr(payload, "IDCard", None), "IDCard" in payload.model_fields_set
+        )
+        if id_card is not None:
             # תעודת זהות היא המפתח — כרטיס קיים יעודכן דרך מסלול העריכה.
-            if repo.get_by_id(payload.IDCard):
+            if repo.get_by_id(id_card):
                 raise HTTPException(status_code=409, detail="Worker already exists")
         else:
             # בלי תעודת זהות: מזהה פנימי שהמשתמש לא רואה, הבא אחרי המקסימלי.
             highest = max((worker.IDCard or 0 for worker in repo.get_all()), default=0)
-            payload.IDCard = highest + 1
+            id_card = highest + 1
         item = Worker(
-            IDCard=payload.IDCard,
+            IDCard=id_card,
             Name=payload.Name,
             PhoneNumber=payload.PhoneNumber,
             Email=payload.Email,

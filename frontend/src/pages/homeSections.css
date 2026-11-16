@@ -1,0 +1,640 @@
+/*
+   דף הבית — שכבת עיצוב יוקרתית
+   ------------------------------------------------------------------
+   נוספה על גבי styles.css, ומנוקדת ב-`home` כדי לא לדרוס רכיבים
+   משותפים (כרטיסי בחירת נופש במסך ההרשמה וכו').
+   כותרות ענק בגופן Secular One, כרטיסים זכוכיתיים, קווי שיער,
+   נגיעות זהב ומיקרו-אנימציה עדינה.
+*/
+
+.home {
+  --home-ink: var(--sea-900);
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(108, 207, 220, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 0% 20%, rgba(232, 163, 61, 0.08), transparent 60%);
+}
+
+/* ---------- פתיח ---------- */
+
+.home .hero__inner {
+  padding-block: clamp(3.25rem, 6vw, 6rem);
+  gap: clamp(2rem, 5vw, 4.5rem);
+}
+
+.home .hero__title {
+  font-size: clamp(2.6rem, 1.6rem + 4vw, 4.6rem);
+  line-height: 1.12;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  margin-bottom: 1.35rem;
+}
+
+.home .hero__title span {
+  display: block;
+}
+
+/* שורת הנופש הקרוב — כרטיס זכוכית קומפקטי בתוך הפתיח */
+.home .hero__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.75rem;
+  padding: 0.55rem 0.55rem 0.55rem 1.1rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  text-decoration: none;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.home .hero__next:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.34);
+  transform: translateY(-1px);
+}
+
+.home .hero__next-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: linear-gradient(150deg, var(--turquoise-bright), var(--turquoise));
+  color: var(--sea-900);
+  flex: none;
+}
+
+.home .hero__next-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.home .hero__next-copy {
+  display: grid;
+  line-height: 1.3;
+}
+
+.home .hero__next-copy small {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.home .hero__next-copy b {
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.home .hero__stat b {
+  font-size: clamp(1.5rem, 1.1rem + 0.9vw, 1.9rem);
+}
+
+/* עיגול שמש עדין מעל כרטיס הלוגו */
+.home .hero__art::before {
+  content: '';
+  position: absolute;
+  inset-inline-end: -6%;
+  top: -8%;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(108, 207, 220, 0.35), transparent 66%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+.home .hero__logo-card {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.18));
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* ---------- רצועת מילים ---------- */
+
+.home .marquee {
+  background: transparent;
+  border-block: 1px solid var(--line);
+}
+
+.home .marquee__inner {
+  padding-block: 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+/* ---------- מקטעים ---------- */
+
+.home .home-section {
+  display: grid;
+  gap: 2.25rem;
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.home .home-section + .home-section {
+  border-top: 1px solid var(--line);
+}
+
+.home .home-head {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 62ch;
+}
+
+.home .home-head--split {
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1.5rem;
+}
+
+.home .home-head__text {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 58ch;
+}
+
+.home .home-head h2 {
+  font-size: clamp(1.85rem, 1.3rem + 2vw, 2.9rem);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.home .home-head .eyebrow {
+  margin: 0;
+}
+
+/* ---------- כרטיסי נופש ---------- */
+
+.home .trip-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+}
+
+.home .trip {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.home .trip::before {
+  display: none;
+}
+
+.home .trip:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: transparent;
+}
+
+.home .trip__top {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.6rem 1.6rem 1.4rem;
+  color: #fff;
+  background: radial-gradient(420px 260px at 90% -30%, rgba(108, 207, 220, 0.55), transparent 60%),
+    linear-gradient(150deg, var(--sea-900), var(--sea-800) 60%, var(--primary));
+}
+
+.home .trip:nth-child(2n) .trip__top {
+  background: radial-gradient(420px 260px at 10% -30%, rgba(232, 163, 61, 0.45), transparent 60%),
+    linear-gradient(150deg, #0b4f45, #0e6b5c 60%, var(--primary));
+}
+
+/* גל דקורטי בקצה הכרטיס */
+.home .trip__top::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 18px;
+  background: var(--surface);
+  -webkit-mask: radial-gradient(14px 18px at 14px 18px, transparent 98%, #000) repeat-x;
+  mask: radial-gradient(14px 18px at 14px 18px, transparent 98%, #000) repeat-x;
+  -webkit-mask-size: 28px 18px;
+  mask-size: 28px 18px;
+}
+
+.home .trip__flags {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.home .trip__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.home .trip__pill--live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--turquoise-bright);
+  box-shadow: 0 0 0 3px rgba(108, 207, 220, 0.28);
+}
+
+.home .trip__nights {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.home .trip__dates {
+  margin: 0;
+  font-size: clamp(1.3rem, 1.1rem + 0.6vw, 1.6rem);
+  color: #fff;
+}
+
+.home .trip__body {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.25rem 1.6rem 1.6rem;
+}
+
+.home .trip__hotel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.98rem;
+  color: var(--ink-soft);
+}
+
+.home .trip__hotel svg {
+  width: 18px;
+  height: 18px;
+  color: var(--sand);
+  flex: none;
+}
+
+.home .trip__foot {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.2rem;
+  padding-top: 1.1rem;
+  border-top: 1px dashed var(--line);
+}
+
+.home .trip__foot .price {
+  font-size: 1.55rem;
+}
+
+.home .trip__foot .button {
+  flex: none;
+}
+
+/* כשיש כרטיס יחיד — לא נמתח לרוחב מלא */
+.home .trip-grid--single {
+  grid-template-columns: minmax(0, 460px);
+}
+
+/* ---------- תוכנית היום ---------- */
+
+.home .program-layout {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: stretch;
+}
+
+.home .program-facts {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+.home .program-fact {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.home .program-fact:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.home .program-fact__icon {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 14px;
+  background: var(--turquoise-soft);
+  color: var(--primary);
+  flex: none;
+}
+
+.home .program-fact:nth-child(2) .program-fact__icon {
+  background: var(--sand-soft);
+  color: var(--sand);
+}
+
+.home .program-fact:nth-child(3) .program-fact__icon {
+  background: var(--gold-soft);
+  color: #a5701a;
+}
+
+.home .program-fact:nth-child(4) .program-fact__icon {
+  background: var(--primary-soft);
+  color: var(--sea-800);
+}
+
+.home .program-fact__icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.home .program-fact__copy {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.home .program-fact__copy small {
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.home .program-fact__copy strong {
+  font-family: var(--font-accent);
+  font-size: 1.04rem;
+  color: var(--sea-800);
+}
+
+.home .program-fact__copy span {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.home .timeline {
+  padding: 1.9rem 1.8rem;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(170deg, var(--surface) 0%, var(--surface-2) 100%);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+
+.home .timeline__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.home .timeline__head h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.home .timeline__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.home .timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.6rem 1fr;
+  gap: 1rem;
+  padding: 0.7rem 0;
+}
+
+.home .timeline__item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 1.9rem;
+  bottom: -0.7rem;
+  inset-inline-start: 1.8rem;
+  width: 1px;
+  background: linear-gradient(var(--line-strong), transparent);
+}
+
+.home .timeline__time {
+  justify-self: start;
+  align-self: start;
+  padding: 0.18rem 0.5rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  color: var(--sand);
+  background: var(--sand-soft);
+  border: 1px solid var(--sand-line);
+}
+
+.home .timeline__item strong {
+  display: block;
+  font-family: var(--font-accent);
+  font-size: 0.98rem;
+  color: var(--ink);
+}
+
+.home .timeline__item span {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+/* ---------- שלבים ---------- */
+
+.home .steps {
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.home .step {
+  padding: 1.8rem 1.5rem 1.6rem;
+  border: 1px solid transparent;
+  background: linear-gradient(170deg, var(--surface), var(--surface-2));
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.home .step:hover {
+  border-color: var(--line);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.home .step::before {
+  width: auto;
+  height: auto;
+  margin-bottom: 1.1rem;
+  background: none;
+  box-shadow: none;
+  color: var(--turquoise);
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 400;
+  line-height: 1;
+  opacity: 0.55;
+  justify-items: start;
+}
+
+.home .step h3 {
+  margin-bottom: 0.35rem;
+}
+
+/* ---------- תכונות ---------- */
+
+.home .feature-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.home .feature {
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.home .feature h3 {
+  font-size: 1.02rem;
+  margin-bottom: 0.4rem;
+}
+
+.home .feature__icon {
+  border-radius: 14px;
+}
+
+/* ---------- עוזר חכם ---------- */
+
+.home .ai-panel {
+  padding: clamp(1.75rem, 4vw, 3.25rem);
+  border-radius: calc(var(--radius-xl) + 6px);
+}
+
+.home .ai-panel h2 {
+  font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.home .ai-panel__points li {
+  font-size: 0.95rem;
+}
+
+/* ---------- קריאה לפעולה ---------- */
+
+.home .home-cta {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 1.5rem;
+  justify-items: center;
+  text-align: center;
+  padding: clamp(2.5rem, 6vw, 4.5rem) 1.5rem;
+  border-radius: calc(var(--radius-xl) + 6px);
+  color: #fff;
+  background: radial-gradient(700px 400px at 50% -20%, rgba(108, 207, 220, 0.35), transparent 60%),
+    linear-gradient(150deg, var(--sea-900) 0%, var(--sea-800) 60%, #0d5a6e 100%);
+  box-shadow: var(--shadow-lg);
+}
+
+.home .home-cta h2 {
+  color: #fff;
+  font-size: clamp(1.8rem, 1.3rem + 2vw, 2.8rem);
+  line-height: 1.2;
+  max-width: 22ch;
+}
+
+.home .home-cta p {
+  margin: 0;
+  max-width: 52ch;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.home .home-cta__actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* כפתור זכוכית על רקע כהה */
+.home .button--glass {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.home .button--glass:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* ---------- רגישות לרוחב ---------- */
+
+@media (max-width: 980px) {
+  .home .program-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home .home-head--split {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .home .hero__next {
+    display: flex;
+    width: 100%;
+  }
+
+  .home .trip__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .home .trip__foot .button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home .trip,
+  .home .step,
+  .home .hero__next {
+    transition: none;
+  }
+}

@@ -32,9 +32,18 @@ export default function Login() {
   return (
     <div className="auth-wrap">
       <form className="card auth-card stack" onSubmit={submit}>
-        <img className="auth-card__logo" src="/images/logo-brizza.svg" alt="לוגו האתר" />
+        <img
+          className="auth-card__logo"
+          src="/images/logo-brizza.png"
+          alt="בריזה — נבחרת אירועי כח ורוח, רובינשטיין & פלדמן קיץ 26"
+          width={986}
+          height={560}
+        />
         <div className="center">
-          <h1 style={{ fontSize: '1.6rem', marginBottom: '0.25rem' }}>כניסת מזכירות</h1>
+          <span className="eyebrow" style={{ justifyContent: 'center' }}>
+            בריזה
+          </span>
+          <h1 style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>כניסת מזכירות</h1>
           <p className="muted small" style={{ margin: 0 }}>
             מערכת הניהול של הרשמות הנופש
           </p>

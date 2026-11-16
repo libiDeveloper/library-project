@@ -2,6 +2,7 @@ import os
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -126,6 +127,48 @@ def ensure_permission_types():
         db.commit()
     finally:
         db.close()
+
+
+# תרגום הודעות הוולידציה של FastAPI לעברית — הגולמיות באנגלית (כמו "Field required")
+# מוצגות למשתמשת במסכי הניהול ומבלבלות אותה.
+VALIDATION_MESSAGES = {
+    "missing": "שדה חובה חסר",
+    "string_type": "צריך להזין טקסט",
+    "int_parsing": "צריך להזין מספר שלם",
+    "int_type": "צריך להזין מספר שלם",
+    "float_parsing": "צריך להזין מספר",
+    "float_type": "צריך להזין מספר",
+    "bool_parsing": "ערך לא תקין",
+    "bool_type": "ערך לא תקין",
+    "date_from_datetime_parsing": "תאריך לא תקין",
+    "date_parsing": "תאריך לא תקין",
+    "date_type": "תאריך לא תקין",
+    "json_invalid": "גוף הבקשה אינו JSON תקין",
+    "string_too_long": "הטקסט ארוך מדי",
+}
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    errors = []
+    for error in exc.errors():
+        # המיקום: פרמטר בכתובת (query) או שדה בגוף הבקשה.
+        location = [str(part) for part in error.get("loc", ()) if part not in ("body", "query", "path")]
+        field = " ← ".join(location)
+        message = VALIDATION_MESSAGES.get(error.get("type", ""), "ערך לא תקין")
+        errors.append({"field": field, "message": message, "type": error.get("type")})
+    summary = "הנתונים שנשלחו אינם תקינים: " + "; ".join(
+        f"{error['field']}: {error['message']}" if error["field"] else error["message"]
+        for error in errors
+    )
+    return JSONResponse(
+        status_code=422,
+        content={"detail": summary, "errors": errors},
+        headers={
+            "Access-Control-Allow-Origin": request.headers.get("origin", "*"),
+            "Access-Control-Allow-Credentials": "true",
+        },
+    )
 
 
 @app.exception_handler(IntegrityError)

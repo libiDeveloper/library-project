@@ -3,6 +3,7 @@ import { AdminLayout } from '../../components/Layout'
 import { Alert, Empty, Spinner } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import { formatPrice } from '../../lib/format'
+import { compareText } from '../../lib/sort'
 import type { AdminUser } from '../../lib/types'
 
 type SortKey = 'Name' | 'Phone' | 'Email' | 'Credit'
@@ -42,7 +43,7 @@ export default function Users() {
     if (onlyCredit) list = list.filter((user) => (user.Credit ?? 0) > 0)
     return [...list].sort((a, b) => {
       if (sortKey === 'Credit') return (b.Credit ?? 0) - (a.Credit ?? 0)
-      return String(a[sortKey] ?? '').localeCompare(String(b[sortKey] ?? ''), 'he')
+      return compareText(a[sortKey], b[sortKey])
     })
   }, [users, query, sortKey, onlyCredit])
 

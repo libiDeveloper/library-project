@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from models import Vacation
+from models import BotSession, PartnerRequest, Placement, Vacation, VacationersCustomers
 from services.repository.vacation_repository import VacationRepository
 
 
@@ -65,6 +65,33 @@ class VacationService:
         vacation = repo.get_by_id(vacation_id)
         if not vacation:
             raise HTTPException(status_code=404, detail="Vacation not found")
+
+        # קודם כל התלויות: נופש עם הרשמות/שיבוצים/בקשות שותפות לא נמחק בשקט,
+        # אלא מוסרים הילדים איתו (אחרת המחיקה נכשלת על אילוץ מפתח זר).
+        registrations = (
+            db.query(VacationersCustomers)
+            .filter(VacationersCustomers.VacationID == vacation_id)
+            .all()
+        )
+        registration_ids = [row.VacationIDForCustomers for row in registrations]
+        if registration_ids:
+            (
+                db.query(Placement)
+                .filter(Placement.VacationersCustomersID.in_(registration_ids))
+                .delete(synchronize_session=False)
+            )
+            (
+                db.query(VacationersCustomers)
+                .filter(VacationersCustomers.VacationID == vacation_id)
+                .delete(synchronize_session=False)
+            )
+        db.query(PartnerRequest).filter(PartnerRequest.VacationID == vacation_id).delete(
+            synchronize_session=False
+        )
+        db.query(BotSession).filter(BotSession.VacationID == vacation_id).delete(
+            synchronize_session=False
+        )
+
         repo.delete(vacation)
         return {"deleted": True}
 

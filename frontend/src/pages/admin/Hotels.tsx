@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AdminLayout } from '../../components/Layout'
 import { Alert, Card, Empty, Field, Spinner } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
+import { compareText } from '../../lib/sort'
 import type { Hotel, Room } from '../../lib/types'
 
 interface HotelForm {
@@ -40,7 +41,7 @@ export default function Hotels() {
     api
       .get<Hotel[]>('/hotels/')
       .then((list) => {
-        const sorted = [...list].sort((a, b) => a.Name.localeCompare(b.Name, 'he'))
+        const sorted = [...list].sort((a, b) => compareText(a.Name, b.Name))
         setHotels(sorted)
         setSelectedHotelId((current) => current ?? sorted[0]?.HotelID ?? null)
       })
@@ -56,7 +57,7 @@ export default function Hotels() {
   const selectedHotel = hotels?.find((hotel) => hotel.HotelID === selectedHotelId) ?? null
   const hotelRooms = rooms
     .filter((room) => room.HotelID === selectedHotelId)
-    .sort((a, b) => a.Floor - b.Floor || a.RoomNumber.localeCompare(b.RoomNumber, 'he', { numeric: true }))
+    .sort((a, b) => a.Floor - b.Floor || compareText(a.RoomNumber, b.RoomNumber))
 
   function openNewHotel() {
     setHotelEditingId('new')

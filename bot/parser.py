@@ -21,9 +21,13 @@ PREFERENCE_NAME_MAP = {
 }
 
 PREFERENCE_PATTERN = re.compile(
-    r"(?P<name>נוף לים|sea view|sea-view|קומה נמוכה|קומה נמוך|קומת קרקע|קומה גבוהה|קומה גבוה|קומה עליונה|קומה תחתונה|חדר מונגש|חדר נגיש|נגישות)\s*[:\-]?\s*(?P<rating>\d+)",
+    # שם ההעדפה, ולפניו מילת יחס אופציונלית ("ל", "ב", "שה") — "נוף לים 1", "לנוף לים 1".
+    r"(?:ל|ב|שה)?(?P<name>נוף לים|sea view|sea-view|קומה נמוכה|קומה נמוך|קומת קרקע|קומה גבוהה|קומה גבוה|קומה עליונה|קומה תחתונה|חדר מונגש|חדר נגיש|נגישות)\s*[:\-]?\s*"
+    r"(?:דירוג\s*)?(?P<rating>\d+)",
     re.IGNORECASE,
 )
+# מספר דירוג תקין — למשל "נוף לים 7" הוא טעות, לא דירוג.
+MAX_PREFERENCE_RATING = 5
 
 PHONE_PATTERN = re.compile(r"(?:\+?972|0)?[0-9\-\s]{8,15}")
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
@@ -144,7 +148,11 @@ def parse_preferences_priorities(answer_text: str) -> dict[str, int]:
         name = match.group("name").strip().lower()
         rating = int(match.group("rating"))
         normalized = PREFERENCE_NAME_MAP.get(name, PREFERENCE_NAME_MAP.get(name.lower()))
-        if normalized and rating > 0 and rating not in used_ratings:
+        if (
+            normalized
+            and 0 < rating <= MAX_PREFERENCE_RATING
+            and rating not in used_ratings
+        ):
             priorities[normalized] = rating
             used_ratings.add(rating)
 
