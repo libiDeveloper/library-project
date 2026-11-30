@@ -11,7 +11,7 @@ class WorkerDTO(BaseModel):
 
 
 class WorkerCreateDTO(BaseModel):
-    IDCard: Optional[int] = None
+    IDCard: Optional[int | str] = None
     Name: str
     PhoneNumber: str
     Email: str
