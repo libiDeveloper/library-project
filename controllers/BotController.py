@@ -9,7 +9,13 @@ from bot.bot import build_bot_context, answer_registration_message, classify_use
 from bot.flow import get_question, handle_answer, next_question
 from bot.llm import llm_service, _fallback_answer
 from bot import llm as llm_module
-from bot.parser import detect_group_intent, parse_accessibility, parse_phone, parse_yes_no
+from bot.parser import (
+    detect_group_intent,
+    parse_accessibility,
+    parse_phone,
+    parse_preferences_priorities,
+    parse_yes_no,
+)
 from bot.validation import is_valid_email
 from database.dependencies import get_db
 from dtos import BotAnswerCreateDTO, BotSessionCreateDTO, BotSessionDTO
@@ -108,6 +114,8 @@ def _safe_classify(message: str, current_question_id: str | None) -> str:
 
 
 _YES_NO_WORDS = {"כן", "לא", "yes", "no"}
+# ניסוחים שמשמעותם "אין בקשת שותפות" בשאלת החברה.
+_NO_PARTNER_WORDS = {"לא", "אין", "אין לי", "לא רוצה", "no", "none", "n/a"}
 
 
 def _is_valid_field_value(question_id: str | None, text: str) -> bool:
@@ -133,8 +141,10 @@ def _is_valid_field_value(question_id: str | None, text: str) -> bool:
         return bool(re.search(r"\d", text))
     if question_id == "QUESTION_GROUP_PAYMENT":
         return text.lower() in _YES_NO_WORDS
+    if question_id == "QUESTION_PREFERENCE_PRIORITY":
+        return bool(parse_preferences_priorities(text))
     if question_id == "QUESTION_PARTNER_REQUEST":
-        return text.lower() in _YES_NO_WORDS or bool(parse_phone(text))
+        return text.lower() in _NO_PARTNER_WORDS or bool(parse_phone(text))
     if question_id == "QUESTION_FINAL_CONFIRMATION":
         return text.lower() in _YES_NO_WORDS
     # שם וסיכום ההעדפות: כל טקסט שאינו שאלה ("?") נחשב תשובה.
@@ -446,7 +456,25 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
         # ("איך נבנה כוס תה?" כשעומדים על שאלת המייל). בלי סימן השאלה, שיחה
         # צדדית כמו "מתי החופשה?" הייתה נשמרת בטעות כתשובת שם.
         looks_like_question = "?" in (payload.AnswerText or "")
+        # בשאלת הדירוג עצמה ערכים כמו "נוף לים 1" מסווגים כ"preferences" —
+        # אבל הם בדיוק התשובה המבוקשת, לכן ערך דירוג תקין נחשב תשובה.
         if (
+            not is_form_answer
+            and effective_question_id == "QUESTION_PREFERENCE_PRIORITY"
+            and not looks_like_question
+            and inquiry_label in {"preferences", "unrelated"}
+            and _is_valid_field_value(effective_question_id, payload.AnswerText)
+        ):
+            is_form_answer = True
+            inquiry_label = "registration"
+            # התווית של הסיווג היא "preferences" (שאלה על העדפות), ולכן צריך
+            # לנתח מחדש את הטקסט כתשובת דירוג — אחרת הנפילה של הסיווג משאירה
+            # parsed_value ריק.
+            parse_result = handle_answer(
+                effective_question_id, payload.AnswerText, registration_type
+            )
+            parsed_value = parse_result.get("parsed")
+        elif (
             not is_form_answer
             and inquiry_label == "unrelated"
             and not looks_like_question
@@ -463,9 +491,9 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
             if fallback_label != "unrelated":
                 inquiry_label = fallback_label
         if not is_form_answer:
-            parsed_value = None
             # שאלה נלווית אינה מקדמת את השאלון — גם לא בשאלת המידע
             # "סיכום ההעדפות" שאין לה ערך לבדיקה (למשל שאלת email).
+            parsed_value = None
             parse_result = {"parsed": None, "next_question": None}
 
         if is_form_answer and effective_question_id == "QUESTION_WELCOME":
@@ -501,8 +529,12 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
             raise HTTPException(status_code=400, detail="לא הצלחתי לזהות את הדירוג. כתבי למשל 'נוף לים 1'.")
         if is_form_answer and effective_question_id == "QUESTION_PARTNER_REQUEST":
             cleaned = payload.AnswerText.strip().lower()
-            if cleaned and parsed_value is None and cleaned not in ("לא", "אין", "no", "none"):
-                raise HTTPException(status_code=400, detail="אנא צייני מספר טלפון תקין של החברה, או כתבי 'לא' אם אין חברה.")
+            if parsed_value is None:
+                if cleaned in _NO_PARTNER_WORDS:
+                    # "לא" / "אין" — אין בקשת שותפות. נשמר כערך שלילי מפורש.
+                    parsed_value = "לא"
+                elif cleaned:
+                    raise HTTPException(status_code=400, detail="אנא צייני מספר טלפון תקין של החברה, או כתבי 'לא' אם אין חברה.")
         if is_form_answer and effective_question_id == "QUESTION_FINAL_CONFIRMATION":
             confirmation = parse_yes_no(payload.AnswerText)
             if confirmation is None:
