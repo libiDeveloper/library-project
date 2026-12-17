@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 import { formatDateRange, formatPrice } from '../lib/format'
 import type { MyPlacementResponse, PublicVacation } from '../lib/types'
+import './pages.css'
 
 export default function MyPlacement() {
   const [vacations, setVacations] = useState<PublicVacation[]>([])
@@ -43,16 +44,16 @@ export default function MyPlacement() {
   }
 
   return (
-    <div className="page page--narrow stack">
-      <div>
-        <span className="eyebrow">השיבוץ שלי</span>
-        <h1>בדיקת מספר החדר</h1>
-        <p className="muted">
-          הזינו את מספר הטלפון שהזנתן בהרשמה — נציג את החדר, הקומה והמחיר הסופי כפי שנקבעו.
-        </p>
-      </div>
+    <div className="page page--narrow stack placement-page">
+      <header className="page-hero page-hero--compact">
+        <div className="page-hero__text">
+          <span className="eyebrow">השיבוץ שלי · בריזה</span>
+          <h1>בדיקת מספר החדר</h1>
+          <p>הזינו את מספר הטלפון שאיתו נרשמתן — נציג את החדר, הקומה והמחיר הסופי כפי שנקבעו.</p>
+        </div>
+      </header>
 
-      <form className="card stack" onSubmit={submit}>
+      <form className="card lookup-card stack" onSubmit={submit}>
         {vacations.length > 0 && (
           <div className="field">
             <label htmlFor="vacation">הנופש</label>
@@ -87,40 +88,52 @@ export default function MyPlacement() {
 
         {error && <div className="alert alert--error">{error}</div>}
 
-        <button className="button" type="submit" disabled={loading || !phone.trim()}>
+        <button className="button button--block" type="submit" disabled={loading || !phone.trim()}>
           {loading ? 'בודקת…' : 'לבדיקת השיבוץ'}
         </button>
       </form>
 
       {result && (
-        <section className="card stack card--lift">
+        <section className={`card stack card--lift${result.room ? ' placement-card' : ''}`}>
           {result.room ? (
             <>
-              <div className="row row--between">
+              <div className="placement-card__banner">
                 <div>
                   <span className="eyebrow">השיבוץ שלכן</span>
-                  <h2 style={{ margin: 0 }}>חדר {result.room.RoomNumber ?? '—'}</h2>
+                  <h2>חדר {result.room.RoomNumber ?? '—'}</h2>
                 </div>
                 <span className="badge badge--success">מאושר</span>
               </div>
-              <dl className="kv">
-                <dt>קומה</dt>
-                <dd>{result.room.Floor ?? '—'}</dd>
-                <dt>מספר מיטות בחדר</dt>
-                <dd>{result.room.NumberOfBeds ?? '—'}</dd>
+              <div className="placement-stats">
+                <div className="placement-stat">
+                  <small>קומה</small>
+                  <b>{result.room.Floor ?? '—'}</b>
+                </div>
+                <div className="placement-stat">
+                  <small>מיטות בחדר</small>
+                  <b>{result.room.NumberOfBeds ?? '—'}</b>
+                </div>
                 {result.Price !== null && result.Price !== undefined && (
-                  <>
-                    <dt>מחיר סופי</dt>
-                    <dd>{formatPrice(result.Price)}</dd>
-                  </>
+                  <div className="placement-stat placement-stat--price">
+                    <small>מחיר סופי</small>
+                    <b>{formatPrice(result.Price)}</b>
+                  </div>
                 )}
-                <dt>שותפות בחדר</dt>
-                <dd>
-                  {result.roommates && result.roommates.length > 0
-                    ? result.roommates.join(', ')
-                    : 'עדיין לא שובצו שותפות'}
-                </dd>
-              </dl>
+              </div>
+              <div className="roommates">
+                <small>שותפות בחדר</small>
+                {result.roommates && result.roommates.length > 0 ? (
+                  <div className="roommates__list">
+                    {result.roommates.map((name) => (
+                      <span className="roommate-chip" key={name}>
+                        {name}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="muted small">עדיין לא שובצו שותפות</span>
+                )}
+              </div>
               <div className="alert alert--info">נסיעה נעימה ושמחות! לשינויים — פנו למזכירות הנופש.</div>
             </>
           ) : (
@@ -148,7 +161,7 @@ export default function MyPlacement() {
       )}
 
       <p className="muted small center" style={{ margin: 0 }}>
-        לא מצאתן את ההרשמה? ייתכן שהזנתן מספר טלפון אחר בהרשמה — נסו את המספר השני, או פנו למזכירות.
+        לא מצאתן את ההרשמה? ייתכן שבדקתן מספר טלפון אחר מזה שאיתו נרשמתן — נסו את המספר השני, או פנו למזכירות.
       </p>
     </div>
   )
