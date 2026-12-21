@@ -191,10 +191,16 @@ export interface CanceledPartner {
   PartnerName: string | null
 }
 
+/** פלט ייצוא האקסל: נתיבי הקבצים, והטבלאות עצמן לכל דוח. */
+export interface ExcelExport {
+  paths: Record<string, string>
+  tables?: Record<string, unknown[]>
+}
+
 export interface AssignmentRunResult {
   placements: Placement[]
   report: AssignmentReport
-  excel_export: Record<string, string>
+  excel_export: ExcelExport | Record<string, string> | null
   unassigned?: UnassignedRow[]
   canceled_partners?: CanceledPartner[]
 }

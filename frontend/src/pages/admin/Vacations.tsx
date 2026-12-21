@@ -28,6 +28,20 @@ const EMPTY_FORM: VacationForm = {
   IsPublished: true,
 }
 
+/** נופש שהסתיים כבר לא מוצג באתר גם אם מסומן "מפורסם" — מציגים הסבר במקום "התעלם". */
+function publishLabel(vacation: Vacation): { text: string; cls: string; title?: string } {
+  if (!vacation.IsPublished) return { text: 'טיוטה', cls: 'badge badge--sun' }
+  const today = new Date().toISOString().slice(0, 10)
+  if (vacation.EndV && vacation.EndV < today) {
+    return {
+      text: 'מפורסם — הסתיים',
+      cls: 'badge',
+      title: 'הנופש הסתיים, ולכן אינו מוצג באתר. לרישום חדש יש ליצור נופש בתאריך עתידי.',
+    }
+  }
+  return { text: 'מפורסם', cls: 'badge badge--success' }
+}
+
 function toForm(vacation: Vacation): VacationForm {
   return {
     HotelID: String(vacation.HotelID ?? ''),
@@ -54,7 +68,12 @@ export default function Vacations() {
     setError('')
     api
       .get<Vacation[]>('/vacations/')
-      .then((list) => setVacations([...list].sort((a, b) => b.StartV.localeCompare(a.StartV))))
+      // מהחדש לישן, ובתאריך זהה — לפי המזהה, כך שנופש שזה עתה נוסף מופיע ראשון.
+      .then((list) =>
+        setVacations(
+          [...list].sort((a, b) => b.StartV.localeCompare(a.StartV) || b.VacationID - a.VacationID),
+        ),
+      )
       .catch((err: unknown) => {
         setVacations([])
         setError(err instanceof ApiError ? err.message : 'לא ניתן לטעון את הנופשים.')
@@ -247,11 +266,14 @@ export default function Vacations() {
                       {vacation.NumberOfRooms} / {vacation.NumberOfFloors}
                     </td>
                     <td>
-                      {vacation.IsPublished ? (
-                        <span className="badge badge--success">מפורסם</span>
-                      ) : (
-                        <span className="badge badge--sun">טיוטה</span>
-                      )}
+                      {(() => {
+                        const label = publishLabel(vacation)
+                        return (
+                          <span className={label.cls} title={label.title}>
+                            {label.text}
+                          </span>
+                        )
+                      })()}
                     </td>
                     <td>
                       <div className="row" style={{ gap: '0.4rem' }}>
