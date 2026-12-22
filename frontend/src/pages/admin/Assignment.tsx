@@ -108,9 +108,15 @@ export default function Assignment() {
       if (result.report) setReport(result.report)
       setUnassigned(result.unassigned ?? [])
       setCanceled(result.canceled_partners ?? [])
-      const files = Object.values(result.excel_export ?? {}).map((path) =>
-        path.split(/[\\/]/).pop() ?? '',
-      )
+      // השרת מחזיר { paths, tables }; בגרסאות ישנות — מיפוי נתיבים ישיר.
+      const exportedPaths = result.excel_export
+        ? 'paths' in result.excel_export
+          ? result.excel_export.paths
+          : result.excel_export
+        : {}
+      const files = Object.values(exportedPaths)
+        .filter((path): path is string => typeof path === 'string')
+        .map((path) => path.split(/[\\/]/).pop() ?? '')
       setExported(files.filter(Boolean))
       setNotice('השיבוץ הושלם ונשמר.')
       await loadData(selectedId)

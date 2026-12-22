@@ -2,12 +2,34 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 
-const LOGO = '/images/logo-brizza.svg'
+const LOGO = '/images/logo-brizza.png'
 
-function Logo() {
+/** הלוגו של בריזה — התמונה המקורית מוצגת במסגרת שלה, עם גרסת טקסט אם התמונה לא נטענה. */
+function Logo({ variant = 'mark' }: { variant?: 'mark' | 'full' }) {
   const [broken, setBroken] = useState(false)
-  if (broken) return <span>הרשמה לנופש</span>
-  return <img className="brand__logo" src={LOGO} alt="לוגו האתר" onError={() => setBroken(true)} />
+  if (broken) return <span className="brand__wordmark">בריזה</span>
+  if (variant === 'full') {
+    return (
+      <img
+        className="footer__logo"
+        src={LOGO}
+        alt="בריזה — נבחרת אירועי כח ורוח, רובינשטיין & פלדמן קיץ 26"
+        width={986}
+        height={560}
+        onError={() => setBroken(true)}
+      />
+    )
+  }
+  return (
+    <img
+      className="brand__logo"
+      src={LOGO}
+      alt="בריזה"
+      width={986}
+      height={560}
+      onError={() => setBroken(true)}
+    />
+  )
 }
 
 /** גלילה לראש הדף בכל מעבר בין עמודים. */
@@ -25,9 +47,9 @@ export function PublicLayout() {
       <ScrollToTop />
       <header className="header">
         <div className="header__inner">
-          <Link to="/" className="brand" aria-label="לדף הבית">
+          <Link to="/" className="brand" aria-label="בריזה — לדף הבית">
             <Logo />
-            <span>הרשמה לנופש</span>
+            <span>בריזה</span>
           </Link>
           <nav className="nav" aria-label="ניווט ראשי">
             <NavLink to="/" end>
@@ -43,9 +65,13 @@ export function PublicLayout() {
       </main>
       <footer className="footer">
         <div className="footer__inner">
-          <div>
-            <h4>נופש רגוע, הרשמה חכמה</h4>
-            <p className="small">ליווי אישי בהרשמה לנופש — בחירת העדפות, דירוג חשיבות, ואישור שיבוץ בצורה פשוטה וברורה.</p>
+          <div className="footer__brand">
+            <Logo variant="full" />
+            <h4 style={{ margin: 0 }}>נבחרת אירועי כח ורוח</h4>
+            <p className="small">רובינשטיין &amp; פלדמן · קיץ 26</p>
+            <p className="small" style={{ marginTop: '0.4rem' }}>
+              נופש רגוע, הרשמה חכמה — ליווי אישי מבחירת ההעדפות ועד אישור החדר.
+            </p>
           </div>
           <div>
             <h4>ניווט מהיר</h4>
@@ -63,10 +89,15 @@ export function PublicLayout() {
           </div>
           <div>
             <h4>נשמח לעמוד לרשותכן</h4>
-            <p className="small">לכל שאלה בתהליך ההרשמה — פנו למזכירות הנופש, ונשמח לעזור.</p>
+            <p className="small">
+              לכל שאלה בתהליך ההרשמה — מוזמנות לפנות למזכירות הנופש, ונשמח לעזור. אפשר גם לשאול את העוזר החכם בכל שעה.
+            </p>
           </div>
         </div>
-        <div className="footer__bottom">© {new Date().getFullYear()} · אתר הרשמה לנופש · כל הזכויות שמורות</div>
+        <div className="footer__bottom">
+          <span>© {new Date().getFullYear()} בריזה · נבחרת אירועי כח ורוח · כל הזכויות שמורות</span>
+          <span>רובינשטיין &amp; פלדמן · קיץ 26</span>
+        </div>
       </footer>
     </>
   )
@@ -89,7 +120,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <div className="header__inner">
           <Link to="/admin" className="brand" aria-label="לוח הבקרה">
             <Logo />
-            <span>מערכת הניהול</span>
+            <span>בריזה · ניהול</span>
           </Link>
           <nav className="nav" aria-label="ניווט ניהול" style={{ flex: 1 }}>
             {ADMIN_LINKS.map((link) => (

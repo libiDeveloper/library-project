@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
-import { formatDateRange, formatDateRangeShort, formatPrice } from '../lib/format'
+import { formatDateRange, formatDateRangeShort, formatPrice, nightsBetween } from '../lib/format'
 import type { ChatMessage, ChatQuestion, ChatTurn, RegistrationSummary } from '../lib/chat'
 import type { PublicVacation } from '../lib/types'
 import { Icon } from '../components/ui'
+import './pages.css'
 
 interface Entry {
   id: number
@@ -77,7 +78,7 @@ export default function Register() {
       .catch(() => {
         setVacations([])
         setPhase('error')
-        setPhaseError('לא ניתן לטעון את הנופשים כרגע. בדקו את החיבור ונסו שוב.')
+        setPhaseError('לא ניתן לטעון את הנופשים כרגע. בדקו את החיבור ונסו שוב — או פנו למזכירות הנופש.')
       })
   }, [searchParams])
 
@@ -180,47 +181,87 @@ export default function Register() {
   const inConversation = sessionId !== null
 
   return (
-    <div className="register">
-      <div className="stack">
-        <div>
-          <span className="eyebrow">הרשמה</span>
-          <h1 style={{ marginBottom: '0.25rem' }}>נעים להכיר!</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            נעבור יחד שלב אחר שלב. אפשר לשאול שאלות בכל רגע, לענות על כמה פרטים בהודעה אחת, או להעלות קובץ
-            פרטים.
+    <div className="page page--wide register-page">
+      {/* כותרת עמוד — אותה שפה עיצובית של הפתיח בדף הבית */}
+      <header className="page-hero">
+        <div className="page-hero__text">
+          <span className="eyebrow">הרשמה לנופש · בריזה</span>
+          <h1>נעים להכיר!</h1>
+          <p>
+            עוד כמה דקות ותהיו רשומות לנופש. נעבור יחד שלב אחר שלב — אפשר לשאול שאלה בכל רגע, לענות על כמה
+            פרטים בהודעה אחת, או לצרף קובץ פרטים.
           </p>
         </div>
-
-        {/* בחירת נופש — כל עוד לא החלה שיחה */}
-        {!inConversation && phase === 'picking' && vacations && vacations.length > 0 && (
-          <div className="card stack">
-            <h2 style={{ marginBottom: 0 }}>לאיזה נופש נרשמות?</h2>
-            <div className="grid">
-              {vacations.map((trip) => (
-                <button
-                  key={trip.VacationID}
-                  type="button"
-                  className="trip"
-                  style={{ textAlign: 'start', font: 'inherit', cursor: 'pointer' }}
-                  onClick={() => choose(trip)}
-                >
-                  <div className="trip__body">
-                    <div className="trip__dates">{formatDateRangeShort(trip.StartV, trip.EndV)}</div>
-                    <div className="trip__hotel">{trip.hotel_name ?? 'מלון הנופש'}</div>
-                    <div className="trip__foot">
-                      {trip.BasicCost !== null && (
-                        <span className="price">
-                          {formatPrice(trip.BasicCost)} <small>לאדם</small>
-                        </span>
-                      )}
-                      <span className="button button--small">להתחיל</span>
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
+        {selectedTrip && (
+          <div className="page-hero__ticket">
+            <span className="page-hero__ticket-label">{inConversation ? 'רישום עבור' : 'נבחר'}</span>
+            <strong>{selectedTrip.hotel_name ?? 'מלון הנופש'}</strong>
+            <span>{formatDateRangeShort(selectedTrip.StartV, selectedTrip.EndV)}</span>
+            {selectedTrip.BasicCost !== null && (
+              <span className="page-hero__ticket-price">
+                {formatPrice(selectedTrip.BasicCost)} <small>לאדם</small>
+              </span>
+            )}
           </div>
         )}
+      </header>
+
+      <div className="register">
+        <div className="stack">
+          <ol className="flow-progress" aria-label="שלבי ההרשמה">
+            <li data-state={!inConversation ? 'current' : 'done'}>
+              <span>1</span> בחירת נופש
+            </li>
+            <li data-state={inConversation && !completed ? 'current' : inConversation ? 'done' : 'todo'}>
+              <span>2</span> שיחה קצרה
+            </li>
+            <li data-state={completed ? 'current' : 'todo'}>
+              <span>3</span> אישור הרישום
+            </li>
+          </ol>
+
+          {/* בחירת נופש — כל עוד לא החלה שיחה */}
+          {!inConversation && phase === 'picking' && vacations && vacations.length > 0 && (
+            <div className="pick-panel">
+              <div className="pick-panel__head">
+                <h2>לאיזה נופש נרשמות?</h2>
+                <span className="small muted">{vacations.length} נופשים פתוחים</span>
+              </div>
+              <div className="pick-grid">
+                {vacations.map((trip) => {
+                  const nights = nightsBetween(trip.StartV, trip.EndV)
+                  return (
+                    <button
+                      key={trip.VacationID}
+                      type="button"
+                      className="pick-card"
+                      onClick={() => choose(trip)}
+                    >
+                      <span className="pick-card__flag">פתוח להרשמה</span>
+                      <span className="pick-card__dates">{formatDateRangeShort(trip.StartV, trip.EndV)}</span>
+                      <span className="pick-card__hotel">
+                        <Icon name="pin" /> {trip.hotel_name ?? 'מלון הנופש'}
+                      </span>
+                      <span className="pick-card__foot">
+                        {trip.BasicCost !== null ? (
+                          <span className="price">
+                            {formatPrice(trip.BasicCost)} <small>לאדם</small>
+                          </span>
+                        ) : (
+                          <span className="small muted">לפרטים על המחיר</span>
+                        )}
+                        <span className="pick-card__go">
+                          {nights > 0 ? `${nights} לילות · ` : ''}להתחיל
+                        </span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+        </div>
 
         {/* קונסולת השיחה */}
         {(inConversation || phase === 'loading' || phase === 'error') && (
@@ -339,7 +380,7 @@ export default function Register() {
               </form>
             ) : (
               <div className="console__footer">
-                <span className="muted small">תודה רבה! השיבוץ יפורסם, ותוכלו לבדוק אותו בכל רגע.</span>
+                <span className="muted small">תודה רבה! השיבוץ יפורסם, ותוכלו לבדוק אותו בכל רגע לפי מספר הטלפון.</span>
                 <div className="row">
                   <Link className="button button--secondary button--small" to="/my-placement">
                     לבדיקת השיבוץ
@@ -370,29 +411,24 @@ export default function Register() {
         )}
 
         <p className="muted small center" style={{ margin: 0 }}>
-          הפרטים נשמרים לצורך השיבוץ בלבד. לכל שאלה ניתן לפנות למזכירות הנופש.
+          הפרטים נשמרים לצורך השיבוץ בלבד. לכל שאלה מוזמנות לפנות למזכירות הנופש.
         </p>
       </div>
 
       <aside className="register__aside stack">
-        {selectedTrip && (
-          <div className="card">
-            <span className="eyebrow">הנופש שנבחר</span>
-            <h3 style={{ marginBottom: '0.4rem' }}>{selectedTrip.hotel_name ?? 'מלון הנופש'}</h3>
-            <dl className="kv">
-              <dt>תאריכים</dt>
-              <dd>{formatDateRange(selectedTrip.StartV, selectedTrip.EndV)}</dd>
-              {selectedTrip.BasicCost !== null && (
-                <>
-                  <dt>מחיר בסיס</dt>
-                  <dd>{formatPrice(selectedTrip.BasicCost)} לאדם</dd>
-                </>
-              )}
-            </dl>
+        <div className="assist-note">
+          <span className="assist-note__icon" aria-hidden="true">
+            <Icon name="sparkle" />
+          </span>
+          <div>
+            <strong>אפשר לצרף קובץ פרטים</strong>
+            <p className="muted small" style={{ margin: '0.2rem 0 0' }}>
+              יש לכן את כל הפרטים בקובץ? צרפו אותו בשיחה ונמלא מהם את הרישום.
+            </p>
           </div>
-        )}
+        </div>
 
-        <div className="card">
+        <div className="card card--lift">
           <h3 style={{ marginBottom: '0.75rem' }}>מה נדע בשיחה</h3>
           <ul className="checklist">
             <li>שם מלא ופרטי קשר</li>

@@ -22,21 +22,26 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from bot.bot import build_bot_context
-from bot.flow import get_question, handle_answer, next_question
+from bot.flow import QUESTIONS, get_question, handle_answer, next_question
 from bot.llm import llm_service
 from bot.parser import (
     detect_group_intent,
     normalize_phone,
     parse_partner_request,
     parse_phone,
+    parse_preferences_priorities,
     parse_yes_no,
 )
 from bot.validation import is_valid_email
 from models import (
     BotSession,
+    CustomerPreferences,
+    Group,
     Hotel,
+    HotelPreferences,
     PartnerRequestStatus,
     Preferences,
+    Room,
     User,
     Vacation,
     VacationersCustomers,
@@ -47,13 +52,16 @@ from services.repository.bot_session_repository import BotSessionRepository
 from services.repository.user_repository import UserRepository, normalize_phone
 from services.site_assistant import PREFERENCE_HEBREW
 
+# ההעדפות שמוצעות כברירת מחדל בכיבולים (כשאין העדפות מהמסד).
+DEFAULT_PREFERENCE_NAMES = ["נוף לים", "קומה נמוכה", "חדר מונגש"]
+
 # התשובות הקצרות של INLINE — מדויקות וסטיות מפני עיכוב של קריאת מודל.
 INLINE_ANSWERS = {
     "QUESTION_REGISTRATION_TYPE": ["יחידנית", "חלק מקבוצה", "מנהלת קבוצה"],
     "QUESTION_ACCESSIBILITY": ["כן", "כן, צריכה חדר מונגש", "לא", "לא צריכה"],
     "QUESTION_GROUP_PAYMENT": ["כן, תשלום מרוכז", "לא, כל אחת משלמת לעצמה"],
     "QUESTION_PARTNER_REQUEST": ["לא"],
-    "QUESTION_PREFERENCE_PRIORITY": ["נוף לים 1", "קומה גבוהה 1", "חדר מונגש 1"],
+    "QUESTION_PREFERENCE_PRIORITY": [f"{name} 1" for name in DEFAULT_PREFERENCE_NAMES],
     "QUESTION_FINAL_CONFIRMATION": ["כן, מאשרת", "לא"],
     # הצעת שליחת בקשה לשותפה רשומה שלא ביקשה בחזרה.
     "PARTNER_INVITE": ["כן, שלחי בקשה", "לא, בלי בקשה"],
@@ -63,6 +71,10 @@ INLINE_ANSWERS = {
 QUESTION_FACTS = {"QUESTION_NAME": "name", "QUESTION_EMAIL": "email"}
 # תשובות כן/לא קצרות — אין בהן שם, גם כשהן מגיעות לשאלה פתוחה.
 NO_ANSWER_PHRASES = {"לא", "כן", "לא.", "כן.", "לא, תודה", "כן, תודה"}
+
+_PREFERENCE_QUESTION_ID = "QUESTION_PREFERENCE_PRIORITY"
+# "אין העדפות" שנכתבה בזמן שאלת השותפות היא עדיין תשובה להעדפות.
+_NO_PREFERENCE_WORDS = {"אין", "אין לי", "אין העדפות", "אין לי העדפות", "בלי העדפות", "לא"}
 
 # שמות סוגי הרישום כפי שהם מוצגים לנופשת.
 REGISTRATION_TYPES = {
@@ -87,6 +99,7 @@ def _public_session(session: dict) -> dict:
 
 
 def _vacation_info(db: Session, vacation_id: int | None) -> tuple[dict, list[str]]:
+    """המידע העובדתי על הנופש שנבחר — כל מה שהמודל רשאי לומר עליו."""
     if not vacation_id:
         return {}, []
     vacation = db.query(Vacation).filter(Vacation.VacationID == vacation_id).first()
@@ -98,16 +111,60 @@ def _vacation_info(db: Session, vacation_id: int | None) -> tuple[dict, list[str
         if hotel
         else {}
     )
+    preferences = db.query(Preferences).order_by(Preferences.PreferencesID).all()
     preference_names = [
         PREFERENCE_HEBREW.get(preference.PreferenceType, str(preference.PreferenceType))
-        for preference in db.query(Preferences).order_by(Preferences.PreferencesID).all()
+        for preference in preferences
     ]
+
+    rooms = db.query(Room).filter(Room.HotelID == vacation.HotelID).all()
+    floors = sorted({room.Floor for room in rooms if room.Floor is not None})
+    beds_by_floor: dict[int, int] = {}
+    for room in rooms:
+        if room.Floor is not None:
+            beds_by_floor[room.Floor] = beds_by_floor.get(room.Floor, 0) + (room.NumberOfBeds or 0)
+
+    prices = {
+        row.PreferenceID: float(row.Price)
+        for row in db.query(HotelPreferences).filter(HotelPreferences.HotelID == vacation.HotelID).all()
+        if row.Price is not None
+    }
+    preference_inventory = [
+        {
+            "name": PREFERENCE_HEBREW.get(preference.PreferenceType, str(preference.PreferenceType)),
+            "extra_price": prices.get(preference.PreferencesID),
+        }
+        for preference in preferences
+    ]
+
+    registered = (
+        db.query(VacationersCustomers)
+        .filter(VacationersCustomers.VacationID == vacation.VacationID)
+        .count()
+    )
+    groups = [
+        {"name": group.GroupName, "participants": group.NumberofParticipants}
+        for group in db.query(Group).filter(Group.VacationID == vacation.VacationID).all()
+        if group.GroupName
+    ]
+
     info = {
+        "title": vacation.Program,
         "hotel": hotel_info,
         "program": vacation.Program,
         "start_date": vacation.StartV.isoformat() if vacation.StartV else None,
         "end_date": vacation.EndV.isoformat() if vacation.EndV else None,
+        "nights": (vacation.EndV - vacation.StartV).days if vacation.StartV and vacation.EndV else None,
         "price_per_person": float(vacation.BasicCost) if vacation.BasicCost is not None else None,
+        "rooms": {
+            "total": len(rooms),
+            "floors": floors,
+            "beds_by_floor": {str(floor): beds for floor, beds in sorted(beds_by_floor.items())},
+        },
+        "registered": registered,
+        "beds": sum(beds_by_floor.values()) or None,
+        "groups": groups,
+        "preference_inventory": preference_inventory,
     }
     return info, preference_names
 
@@ -154,27 +211,121 @@ def _is_allowed(question: dict, registration_type: str | None) -> bool:
     return not only_for or only_for == registration_type
 
 
+def _chosen_preferences(db: Session, session: dict) -> list[dict]:
+    """ההעדפות שכבר דורגו בשיחה הזו — מה שהמודל רשאי להזכיר."""
+    known = _known(session)
+    priorities_text = known.get("QUESTION_PREFERENCE_PRIORITY")
+    if isinstance(priorities_text, dict):
+        priorities = priorities_text
+    elif isinstance(priorities_text, str):
+        from bot.parser import parse_preferences_priorities
+
+        priorities = parse_preferences_priorities(priorities_text)
+    else:
+        priorities = {}
+    if not priorities:
+        return []
+    preferred = {
+        preference.PreferencesID: PREFERENCE_HEBREW.get(
+            preference.PreferenceType, str(preference.PreferenceType)
+        )
+        for preference in db.query(Preferences).all()
+    }
+    return [
+        {"name": preferred.get(code, code), "rank": rank}
+        for code, rank in sorted(priorities.items(), key=lambda item: item[1])
+    ]
+
+
 def _context(db: Session, session: dict) -> dict:
     vacation_info, _ = _vacation_info(db, session.get("VacationID"))
+
+    # שאלה המזכירה נופש אחר ("ושל חפץ חיים?") — מוסיפים את רשימת הנופשים
+    # הפתוחים, כדי שהתשובה תוכל להתייחס לנופש שהתבקש ולא רק לנופש הנוכחי.
+    other_vacations = [
+        {
+            "id": other.VacationID,
+            "hotel": hotel.Name if hotel else None,
+            "start_date": other.StartV.isoformat() if other.StartV else None,
+            "end_date": other.EndV.isoformat() if other.EndV else None,
+            "price_per_person": float(other.BasicCost) if other.BasicCost is not None else None,
+        }
+        for other in db.query(Vacation).filter(Vacation.EndV >= date.today()).order_by(Vacation.StartV).all()
+        for hotel in [db.query(Hotel).filter(Hotel.HotelID == other.HotelID).first()]
+        if other.VacationID != session.get("VacationID")
+    ]
+    if other_vacations:
+        vacation_info = {**vacation_info, "other_vacations": other_vacations}
+
     current = get_question(session.get("CurrentQuestionID"))
+    known = _known(session)
+    required = {
+        question["id"]: question.get("type")
+        for question in QUESTIONS
+        if question.get("required") and _is_allowed(question, _registration_type(session))
+    }
+    missing_fields = [
+        field_type for question_id, field_type in required.items() if question_id not in known
+    ]
     return build_bot_context(
         session_id=session.get("SessionID"),
         phone=session.get("Phone"),
         registration_type=_registration_type(session),
-        vacation={
-            "start_date": vacation_info.get("start_date"),
-            "end_date": vacation_info.get("end_date"),
-            "basic_cost": vacation_info.get("price_per_person"),
-        },
+        vacation=vacation_info,
         hotel=vacation_info.get("hotel") or {},
         current_question=current,
         next_question=current,
+        preference_inventory=vacation_info.get("preference_inventory") or [],
         db_answers={
             "maternity": "יש החזרים, אך הדבר צריך להיות מתואם מול המלון או הקופה ולא דרכנו.",
             "babies": "אנחנו מעדיפים שלא, אבל יש אפשרות בתוספת תשלום, ואין כניסה לאולם עם תינוקות. קיימת שמרטפיה.",
             "accessibility": "יש חדרים מונגשים לבחירה.",
             "program": "אפשר לשלוח תוכניה לכתובת מייל.",
+            "price_note": "מחיר הבסיס לאדם, לפני תוספות העדפות.",
         },
+        missing_required_fields=missing_fields,
+        chosen_preferences=_chosen_preferences(db, session),
+    )
+
+
+_HOTEL_QUESTION = re.compile(
+    r"מלון|כתובת|איפה|מתי|תאריכ|מחיר|עולה|עלות|כמה|חדר|מיטות|קומה|לילה|לילות|"
+    r"העדפ|עדפות|נוף|מונגש|נגיש|כשר|כשרות|מטבח|תוכני|תוכנית|מקום פנוי|פנוי|"
+    # שאלות המשך על נופש אחר ("ושל חפץ חיים?", "ומה עם השני?") או ניסוח שאלה.
+    r"^(?:ו?מה(?:\s+עם)?|ו?של|ו?איך|ו?למה|ו?גם)\s*|האם|^\s*ספר"
+)
+
+
+def _other_vacation(text: str, vacation: dict) -> dict | None:
+    """נופש אחר שהוזכר בשאלה ("ושל חפץ חיים?") — לפי שם המלון או 'השני'."""
+    others = vacation.get("other_vacations") or []
+    for other in others:
+        name = (other.get("hotel") or "").strip()
+        if name and name in (text or ""):
+            return other
+    if others and re.search(r"השני|האחר", text or ""):
+        return others[0]
+    return None
+
+
+def _looks_like_hotel_question(message: str) -> bool:
+    """שאלה על הנופש עצמו (מלון, תאריכים, מחיר, חדרים, העדפות) — ולא תשובת טופס."""
+    text = (message or "").strip()
+    if not text:
+        return False
+    # משפט פותח בפרטים אישיים ("שמי…", "אני רוצה להירשם…") אינו שאלה.
+    if re.search(r"^(אני|שמי|השם שלי|קוראים לי)\s", text):
+        return False
+    if not _HOTEL_QUESTION.search(text):
+        return False
+    # "נוף לים 1" — דירוג העדפה, לא שאלה.
+    if parse_preferences_priorities(text) and len(text.split()) <= 3:
+        return False
+    return (
+        text.endswith("?")
+        or len(text.split()) <= 6
+        or bool(re.search(r"^(איפה|מתי|כמה|מה|איזה|יש|האם|ספר|ספרי|ו?של|ו?ומה)\b", text))
+        or bool(re.search(r"\b(מלון|תאריך|תאריכים|מחיר|לילות)\b", text))
     )
 
 
@@ -239,6 +390,9 @@ def _local_fields(message: str, known: dict, preference_names: list[str]) -> dic
     text = (message or "").strip()
     if not text:
         return {}
+    # שאלה על הנופש אינה תשובת טופס — לא נגזור ממנה שם או נגישות.
+    if _looks_like_hotel_question(text):
+        return {}
     fields: dict[str, str] = {}
     if text in NO_ANSWER_PHRASES:
         # "לא" בתשובה לחילוץ חופשי אינו שם — רק שאלה שדורשת כן/לא מקבלת אותו.
@@ -295,6 +449,7 @@ def _local_fields(message: str, known: dict, preference_names: list[str]) -> dic
 
     # שם — רק כשלכל השאר לא נותר טקסט משמעותי (כדי לא לקחת מילה משאלה).
     leftover = "".join(re.split(r"[,;\n]", text)).strip(" .,!:;")
+    leftover = re.sub(r"^אני\s+(?:רוצה|מבקשת|מבקש|צריכה|צריך)\b.*$", "", leftover).strip(" .,!:;")
     if len(leftover) >= 2 and not text.strip().endswith("?"):
         put("QUESTION_NAME", _parse_name(leftover))
 
@@ -320,12 +475,28 @@ def _direct_field(question: dict | None, message: str) -> str | None:
     if question_id == "QUESTION_PARTNER_REQUEST":
         return _partner_answer(text)
     if question_id == "QUESTION_NAME":
+        # "אני רוצה חדר מונגש" בזמן שאלת השם — בקשת נגישות, לא שם.
+        if _ACCESSIBILITY_WORD.search(text) and re.search(r"רוצה|צריכ|זקוק|מבקש", text):
+            return None
         return _parse_name(text)
     if question_id == "QUESTION_EMAIL":
         return text if is_valid_email(text) else None
     if question_id == "QUESTION_GROUP_SIZE":
         match = re.fullmatch(r"\s*(\d{1,3})\s*", text)
         return match.group(1) if match else None
+    if question_id == _PREFERENCE_QUESTION_ID:
+        # "נוף לים 1" או "נוף לים 1, קומה גבוהה 2" — נוסח שהזרימה מפרשת בעצמה.
+        if parse_preferences_priorities(text):
+            return text
+        # "אני רוצה חדר מונגש" — בקשת העדפה בלי דירוג; הזרימה תמדרג אותה ראשונה.
+        if _ACCESSIBILITY_WORD.search(text) and re.search(r"רוצה|צריכ|זקוק|מבקש", text):
+            return "חדר מונגש 1"
+        # "אין העדפות" / "לא": ההעדפות אופציונליות — ממשיכים לשאלת השותפות.
+        return "לא" if text in _NO_PREFERENCE_WORDS else None
+    # "אין העדפות" / "אין חברה": השלילה כאן שייכת להעדפות ולא למספר הטלפון,
+    # ולכן מתחילים לפרש את ההודעה מהשאלה שלפניה — "אין" לא ייקרא כטלפון.
+    if question_id == "QUESTION_PARTNER_REQUEST" and text in _NO_PREFERENCE_WORDS:
+        return _PREFERENCE_QUESTION_ID
     return None
 
 
@@ -364,7 +535,20 @@ def _forward(db: Session, session: dict, question_id: str, answer_text: str) -> 
     elif question_id == "QUESTION_REGISTRATION_TYPE":
         # הזרימה מחזירה parsed=None כש-detection כבר בוצעה; סומכים על בדיקת
         # התווית המפורשת של _forward לפני הקריאה.
-        if parsed_value not in {"individual", "group_member", "group_manager"}:
+        if parsed_value not in {
+            "individual",
+            "group_member",
+            "group_manager",
+            "יחידנית",
+            "חלק מקבוצה",
+            "מנהלת קבוצה",
+        }:
+            return False
+    elif question_id == _PREFERENCE_QUESTION_ID:
+        # "לא" מסמן "אין העדפות" — אין ערך לפרסר, אבל השאלה נחשבת שנענתה.
+        if flow_answer == "לא":
+            parsed_value = "לא"
+        elif not parsed_value:
             return False
     elif question_id == "QUESTION_PARTNER_REQUEST":
         if flow_answer == "לא":
@@ -822,13 +1006,30 @@ def _resume_known(db: Session, session: dict) -> None:
         _forward(db, session, "QUESTION_EMAIL", identity["email"])
 
 
-def _result(session: dict, messages: list[dict], current: dict | None, *, completed: bool) -> dict:
+def _chips(question: dict | None, vacation_info: dict) -> list[str]:
+    """כפתורי התשובה הקצרה — להעדפות, לפי ההעדפות שבאמת קיימות במלון של הנופש."""
+    if not question:
+        return []
+    if question["id"] == _PREFERENCE_QUESTION_ID:
+        names = [item["name"] for item in vacation_info.get("preference_inventory") or []]
+        return [f"{name} 1" for name in (names or DEFAULT_PREFERENCE_NAMES)]
+    return INLINE_ANSWERS.get(question["id"], [])
+
+
+def _result(
+    session: dict,
+    messages: list[dict],
+    current: dict | None,
+    *,
+    completed: bool,
+    vacation_info: dict | None = None,
+) -> dict:
     return {
         "session": _public_session(session),
         "messages": messages,
         "current_question": current,
         "completed": completed,
-        "answer_chips": [] if completed else INLINE_ANSWERS.get(current["id"], []) if current else [],
+        "answer_chips": [] if completed else _chips(current, vacation_info or {}),
         "welcome_back": session.get("_welcome_back"),
     }
 
@@ -848,9 +1049,9 @@ def start_session(db: Session, *, vacation_id: int) -> dict:
 
     vacation_info, _ = _vacation_info(db, vacation_id)
     hotel = vacation_info.get("hotel") or {}
-    intro = "שלום וברוכים הבאים לבריזה!"
+    intro = "שלום וברוכות הבאות לבריזה!"
     if hotel.get("name"):
-        intro += f" נרשמים לנופש ב{hotel['name']}"
+        intro += f" ההרשמה היא לנופש ב{hotel['name']}"
         if vacation_info.get("start_date") and vacation_info.get("end_date"):
             intro += (
                 f" בין {_israeli_date(vacation_info['start_date'])} "
@@ -984,6 +1185,18 @@ def send_message(
             return _continue(db, repository, session_id, messages, user_message=message)
 
     direct = _direct_field(current, message)
+    if direct == _PREFERENCE_QUESTION_ID:
+        # "אין העדפות" בזמן שאלת השותפות — שולחים "לא" להעדפות ונשארים על אותה שאלה.
+        result = _apply(
+            db,
+            repository,
+            session_id,
+            {_PREFERENCE_QUESTION_ID: "לא"},
+            extracted={},
+            user_message=None,
+        )
+        _restore_question(repository, session_id, current["id"])
+        return result
     if direct:
         return _finish(
             db,
@@ -991,6 +1204,27 @@ def send_message(
             session_id,
             _apply(db, repository, session_id, {current["id"]: direct}, extracted={}, user_message=None),
             answered=current["id"],
+        )
+
+    # שאלה על הנופש — נענית מיד, והשאלה הנוכחית נשארת פתוחה.
+    if message and _looks_like_hotel_question(message):
+        context = _context(db, session)
+        answer = llm_service.reply(message, context).text
+        if answer:
+            messages.append(_assistant(answer))
+        if current:
+            # שאלה על נופש אחר ("ושל חפץ חיים?") — הרישום כאן הוא לנופש הנוכחי, ומבהירים זאת.
+            if _other_vacation(message.lower(), context.get("vacation") or {}):
+                messages.append(
+                    _assistant("הרישום כאן הוא לנופש שנבחר; לנופש אחר מתחילים הרשמה מהעמוד שלו.")
+                )
+            messages.append(_assistant(current["text"], ask=current["id"]))
+        return _result(
+            session,
+            messages,
+            current,
+            completed=False,
+            vacation_info=_vacation_info(db, session.get("VacationID"))[0],
         )
 
     # הודעה חופשית — חילוץ מובנה (סכמה). חסום כך ששדות שזוהו נשלחים
@@ -1040,6 +1274,15 @@ def _skip_info(db: Session, repository: BotSessionRepository, session_id: int) -
     return repository
 
 
+def _restore_question(repository: BotSessionRepository, session_id: int, question_id: str) -> None:
+    """מחזיר את השיחה לשאלה שהייתה מוצגת — אחרי שדה שמולא מרשות."""
+    session = repository.get(session_id)
+    if not session or session.get("Status") == "COMPLETED":
+        return
+    session["CurrentQuestionID"] = question_id
+    repository.save(session)
+
+
 def _finish(
     db: Session,
     repository: BotSessionRepository,
@@ -1085,7 +1328,9 @@ def _continue(
             # הודעה ראשונה (מספר טלפון) — מזכירים שאפשר לענות על הכול ביחד.
             text = "מצוין, רשמתי את מספר הטלפון. " + text + " אפשר לענות על כמה שאלות בהודעה אחת."
         messages.append(_assistant(text, ask=current["id"]))
-    return _result(session, messages, current, completed=False)
+    return _result(
+        session, messages, current, completed=False, vacation_info=_vacation_info(db, session.get("VacationID"))[0]
+    )
 
 
 def _complete(
@@ -1248,8 +1493,12 @@ def _apply(
         reply = extracted.get("reply")
         if reply:
             messages.append(_assistant(reply))
-        elif extracted.get("question") and user_message:
-            messages.append(_assistant(llm_service.reply(user_message, _context(db, session)).text))
+        elif user_message and _looks_like_hotel_question(user_message):
+            # שאלה על הנופש ("איפה המלון וכמה עולה?") גם כשהיא מעורבת בפרטים —
+            # תמיד נענית, ולא נבלעת בשאלת הטופס הבאה.
+            answer = llm_service.reply(user_message, _context(db, session)).text
+            if answer:
+                messages.append(_assistant(answer))
     summary = None
     if current:
         if current["id"] == "QUESTION_FINAL_CONFIRMATION":
@@ -1259,21 +1508,26 @@ def _apply(
                 messages.append(_assistant(summary["text"]))
         messages.append(_assistant(current["text"], ask=current["id"]))
     if fields:
-        result = _result(session, messages, current, completed=False)
+        result = _result(
+            session, messages, current, completed=False, vacation_info=_vacation_info(db, session.get("VacationID"))[0]
+        )
         if summary:
             result["summary"] = summary
         return result
 
     # לא זוהה שדה — שאלה נלווית או הודעה שלא הצלחנו לפרש.
     if user_message:
-        looks_like_question = "?" in user_message
-        if extracted.get("live") or looks_like_question or looks_like_free_text_answer(user_message):
-            answer = extracted.get("reply") or llm_service.reply(user_message, _context(db, session)).text
+        # שאלה על הנופש נענית תמיד (גם בלי מודל); הודעה לא מובנת מקבלת רמז קצר.
+        answer = (extracted.get("reply") or "").strip() if extracted.get("live") else ""
+        must_answer = _looks_like_hotel_question(user_message)
+        if not answer and (must_answer or looks_like_free_text_answer(user_message)):
+            answer = (llm_service.reply(user_message, _context(db, session)).text or "").strip()
+        if answer:
             messages.append(_assistant(answer))
-            if not looks_like_question:
-                messages.append(_assistant(_not_understood(current)))
-        else:
+        elif not must_answer:
             messages.append(_assistant(_not_understood(current)))
     if current:
         messages.append(_assistant(current["text"], ask=current["id"]))
-    return _result(session, messages, current, completed=False)
+    return _result(
+        session, messages, current, completed=False, vacation_info=_vacation_info(db, session.get("VacationID"))[0]
+    )

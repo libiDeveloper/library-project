@@ -1,0 +1,543 @@
+# -*- coding: utf-8 -*-
+"""
+בונה את ספר הפרויקט כקובץ Word מסודר (ספר-פרויקט.docx).
+
+כללים:
+  * גוף הספר בעברית, RTL בכל פסקה.
+  * קוד, נתיבים, מזהים באנגלית וטבלאות קוד — LTR.
+  * כותרות Bookmark-אוטומטי + תוכן עניינים (TOC) שמתעדכן בוורד ב-F9.
+  * רשימת איורים מובערת (שער + איור 1 + טבלאות).
+"""
+import os
+import re
+import sys
+
+from docx import Document
+from docx.enum.section import WD_ORIENT, WD_SECTION
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, "ספר-פרויקט.docx")
+
+CHAPTERS = [
+    "תקציר", "מבוא", "רקע-תיאורטי", "אתגרים-והצורך", "דרכי-פתרון-ומטרות",
+    "הצעת-פרויקט", "אפיון-פונקציונלי", "use-cases", "אפיון-וסביבת-פיתוח",
+    "מודול-המערכת", "ארכיטקטורה-top-down", "ארכיטקטורה", "מבני-נתונים",
+    "מחלקות", "מסכים", "אלגוריתם-מרכזי", "קוד-התוכנית", "מסד-הנתונים",
+    "ספריות", "בדיקות-והערכה", "אבטחת-מידע", "מדריך-למשתמש", "מסקנות",
+    "פיתוחים-עתידיים", "ביבליוגרפיה", "נספח-מפת-קוד",
+]
+
+INK = RGBColor(0x1C, 0x25, 0x30)
+SOFT = RGBColor(0x4A, 0x58, 0x66)
+ACCENT = RGBColor(0x1F, 0x6F, 0x6B)
+
+HEB_RE = re.compile(r"[֐-׿יִ-ﭏ]")
+MIXED_RE = re.compile(r"[A-Za-z0-9_`/().:\[\]{}<>=-]")
+
+
+# ---------------------------------------------------------------- low-level
+def _el(tag, **attrs):
+    e = OxmlElement(tag)
+    for k, v in attrs.items():
+        e.set(qn(k), v)
+    return e
+
+
+def rtl_paragraph(paragraph, rtl=True):
+    """RTL ברמת הפסקה (וגם עימוד בי-דיוכי)."""
+    pPr = paragraph._p.get_or_add_pPr()
+    if rtl:
+        if pPr.find(qn("w:bidi")) is None:
+            pPr.append(_el("w:bidi"))
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    else:
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
+
+
+def rtl_run(run, rtl=True):
+    rPr = run._r.get_or_add_rPr()
+    if rtl:
+        rPr.append(_el("w:rtl"))
+        rPr.append(_el("w:lang", **{"w:bidi": "he-IL"}))
+    else:
+        rPr.append(_el("w:lang", **{"w:val": "en-US"}))
+
+
+def shade(cell_or_par, fill):
+    pr = cell_or_par._tc.get_or_add_tcPr() if hasattr(cell_or_par, "_tc") else cell_or_par._p.get_or_add_pPr()
+    shd = _el("w:shd", **{"w:val": "clear", "w:color": "auto", "w:fill": fill})
+    pr.append(shd)
+
+
+def bottom_border(paragraph, color="1F6F6B", size="12"):
+    pPr = paragraph._p.get_or_add_pPr()
+    pbdr = _el("w:pBdr")
+    pbdr.append(_el("w:bottom", **{"w:val": "single", "w:sz": size, "w:space": "2", "w:color": color}))
+    pPr.append(pbdr)
+
+
+def table_borders(table, color="D9E0E7", size="4"):
+    tblPr = table._tbl.tblPr
+    borders = _el("w:tblBorders")
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        borders.append(_el(f"w:{edge}", **{"w:val": "single", "w:sz": size, "w:space": "0", "w:color": color}))
+    tblPr.append(borders)
+    # RTL לטבלה
+    tblPr.append(_el("w:bidiVisual"))
+
+
+def keep_with_next(paragraph):
+    pPr = paragraph._p.get_or_add_pPr()
+    pPr.append(_el("w:keepNext"))
+
+
+def add_field(paragraph, instr, placeholder="", rtl=False):
+    run = paragraph.add_run()
+    fld = _el("w:fldChar", **{"w:fldCharType": "begin"})
+    run._r.append(fld)
+    run2 = paragraph.add_run()
+    it = OxmlElement("w:instrText")
+    it.set(qn("xml:space"), "preserve")
+    it.text = f" {instr} "
+    run2._r.append(it)
+    run3 = paragraph.add_run()
+    run3._r.append(_el("w:fldChar", **{"w:fldCharType": "separate"}))
+    run4 = paragraph.add_run(placeholder)
+    run4.font.color.rgb = SOFT
+    run4.font.size = Pt(10)
+    run5 = paragraph.add_run()
+    run5._r.append(_el("w:fldChar", **{"w:fldCharType": "end"}))
+
+
+# ---------------------------------------------------------------- styles
+def setup_styles(doc):
+    for section in doc.sections:
+        section.page_height, section.page_width = Cm(29.7), Cm(21.0)
+        section.top_margin = section.bottom_margin = Cm(2.2)
+        section.left_margin = section.right_margin = Cm(2.2)
+
+    styles = doc.styles
+    normal = styles["Normal"]
+    normal.font.name = "David"
+    normal.font.size = Pt(11.5)
+    normal.font.color.rgb = INK
+    rpr = normal.element.get_or_add_rPr()
+    rfonts = rpr.find(qn("w:rFonts"))
+    if rfonts is None:
+        rfonts = _el("w:rFonts")
+        rpr.append(rfonts)
+    rfonts.set(qn("w:ascii"), "Calibri")
+    rfonts.set(qn("w:hAnsi"), "Calibri")
+    rfonts.set(qn("w:cs"), "David")
+    rfonts.set(qn("w:eastAsia"), "Calibri")
+    normal.paragraph_format.space_after = Pt(6)
+    normal.paragraph_format.line_spacing = 1.25
+
+    for lvl, size, color, before, after in (
+        (1, 21, ACCENT, 0, 10), (2, 15, ACCENT, 16, 6), (3, 12.5, INK, 12, 4), (4, 11.5, SOFT, 10, 3),
+    ):
+        st = styles[f"Heading {lvl}"]
+        st.font.name = "David"
+        st.font.size = Pt(size)
+        st.font.bold = True
+        st.font.color.rgb = color
+        st.font.italic = False
+        r = st.element.get_or_add_rPr()
+        rf = r.find(qn("w:rFonts"))
+        if rf is None:
+            rf = _el("w:rFonts")
+            r.insert(0, rf)
+        rf.set(qn("w:ascii"), "Calibri")
+        rf.set(qn("w:hAnsi"), "Calibri")
+        rf.set(qn("w:cs"), "David")
+        st.paragraph_format.space_before = Pt(before)
+        st.paragraph_format.space_after = Pt(after)
+        st.paragraph_format.keep_with_next = True
+        pPr = st.element.get_or_add_pPr()
+        if pPr.find(qn("w:bidi")) is None:
+            pPr.append(_el("w:bidi"))
+
+    # סגנון קוד
+    try:
+        code = styles.add_style("CodeBlock", 1)  # paragraph
+    except Exception:
+        code = styles["CodeBlock"]
+    code.font.name = "Consolas"
+    code.font.size = Pt(8.5)
+    code.font.color.rgb = RGBColor(0x1C, 0x25, 0x30)
+    code.paragraph_format.space_before = Pt(4)
+    code.paragraph_format.space_after = Pt(8)
+    code.paragraph_format.line_spacing = 1.0
+    cPr = code.element.get_or_add_pPr()
+    cPr.append(_el("w:shd", **{"w:val": "clear", "w:color": "auto", "w:fill": "F5F7F8"}))
+
+
+# ---------------------------------------------------------------- inline
+# **מודגש** (עם קוד בפנים), או `קוד`
+INLINE = re.compile(r"(\*\*(?:[^*]|`[^`]*`)+?\*\*|`[^`]+`)")
+
+
+def _emit(paragraph, text, bold, base_size, default_rtl):
+    """כותב קטע טקסט רגיל (ללא סימונים), ומעבד בתוכו `קוד`."""
+    for piece in re.split(r"(`[^`]+`)", text):
+        if not piece:
+            continue
+        if piece.startswith("`") and piece.endswith("`") and len(piece) > 2:
+            run = paragraph.add_run(piece[1:-1])
+            run.font.name = "Consolas"
+            run.font.size = Pt((base_size or 10.5) - 0.5)
+            run.font.color.rgb = RGBColor(0x1F, 0x6F, 0x6B)
+            run.bold = bold or None
+            rtl_run(run, False)
+        else:
+            run = paragraph.add_run(piece)
+            run.bold = bold or None
+            rtl_run(run, has_heb(piece) if default_rtl else False)
+            if base_size:
+                run.font.size = Pt(base_size)
+
+
+def add_inline(paragraph, text, base_size=None, default_rtl=True):
+    """טקסט רגיל, **מודגש** ו-`קוד` — עם RTL/LTR נכון לכל קטע."""
+    text = text.replace("\\|", "|")
+    for part in INLINE.split(text):
+        if not part:
+            continue
+        if part.startswith("**") and part.endswith("**") and len(part) > 4:
+            _emit(paragraph, part[2:-2], True, base_size, default_rtl)
+        elif part.startswith("`") and part.endswith("`") and len(part) > 2:
+            _emit(paragraph, part, False, base_size, default_rtl)
+        else:
+            _emit(paragraph, part, False, base_size, default_rtl)
+
+
+def has_heb(s):
+    return bool(HEB_RE.search(s))
+
+
+# ---------------------------------------------------------------- blocks
+class Book:
+    def __init__(self, doc):
+        self.doc = doc
+        self.h1 = 0
+        self.h2 = 0
+        self.h3 = 0
+        self.h4 = 0
+
+    # ---- headings
+    def heading(self, level, text):
+        if level == 1:
+            if self.h1:
+                self.doc.add_page_break()
+            self.h1 += 1
+            self.h2 = self.h3 = self.h4 = 0
+        elif level == 2:
+            self.h2 += 1
+            self.h3 = self.h4 = 0
+        elif level == 3:
+            self.h3 += 1
+            self.h4 = 0
+        else:
+            self.h4 += 1
+
+        sizes = {1: 21, 2: 15, 3: 12.5, 4: 11.5}
+        p = self.doc.add_heading(level=level)
+        add_inline(p, text, base_size=sizes[level])
+        for run in p.runs:
+            run.bold = level <= 3
+        rtl_paragraph(p)
+        if level == 1:
+            add_field(p, r'PAGEREF _Toc\h', "")
+            bottom_border(p)
+        return p
+
+    # ---- paragraph
+    def para(self, text, size=None, rtl=None):
+        p = self.doc.add_paragraph()
+        add_inline(p, text, base_size=size)
+        rtl_paragraph(p, rtl if rtl is not None else True)
+        return p
+
+    # ---- code
+    def code(self, lines):
+        if not lines:
+            return
+        text = "\n".join(lines).rstrip()
+        p = self.doc.add_paragraph(style="CodeBlock")
+        run = p.add_run(text)
+        run.font.name = "Consolas"
+        run.font.size = Pt(8.5)
+        rtl_run(run, False)
+        rtl_paragraph(p, False)
+        p.paragraph_format.left_indent = Cm(0.3)
+        p.paragraph_format.right_indent = Cm(0.3)
+
+    # ---- list
+    def bullets(self, items, ordered=False):
+        for i, item in enumerate(items, 1):
+            p = self.doc.add_paragraph()
+            prefix = f"{i}. " if ordered else "• "
+            run = p.add_run(prefix)
+            rtl_run(run, True)
+            add_inline(p, item, base_size=11)
+            rtl_paragraph(p)
+            p.paragraph_format.right_indent = Cm(0.6)
+            p.paragraph_format.first_line_indent = Cm(-0.4)
+
+    # ---- table
+    def table(self, rows):
+        if not rows:
+            return
+        ncols = max(len(r) for r in rows)
+        rows = [r + [""] * (ncols - len(r)) for r in rows]
+        t = self.doc.add_table(rows=len(rows), cols=ncols)
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        table_borders(t)
+        t.autofit = True
+
+        for ri, row in enumerate(rows):
+            cells = t.rows[ri].cells
+            for ci, val in enumerate(row):
+                cell = cells[ci]
+                cell.text = ""
+                p = cell.paragraphs[0]
+                cell_val = val.strip()
+                code_like = (
+                    cell_val.startswith("`") and cell_val.endswith("`") and len(cell_val) > 2
+                ) or (not has_heb(cell_val) and bool(MIXED_RE.search(cell_val)))
+                add_inline(p, cell_val, base_size=9.5)
+                if ri == 0:
+                    for run in p.runs:
+                        run.bold = True
+                    shade(cell, "EAF4F3")
+                else:
+                    # zebra
+                    if ri % 2 == 0:
+                        shade(cell, "FAFBFC")
+                    # RTL בתוך התא: פסקה שמאלית רק לתאים באנגלית מלאה
+                    rtl_paragraph(p, not (code_like and not has_heb(cell_val)))
+                cell.vertical_alignment = 0  # top
+                # שוליים קטנים
+                tcPr = cell._tc.get_or_add_tcPr()
+                mar = _el("w:tcMar")
+                for side, w in (("top", 60), ("bottom", 60), ("start", 90), ("end", 90)):
+                    mar.append(_el(f"w:{side}", **{"w:w": str(w), "w:type": "dxa"}))
+                tcPr.append(mar)
+        # שורה ראשונה חוזרת בין דפים
+        trPr = t.rows[0]._tr.get_or_add_trPr()
+        trPr.append(_el("w:tblHeader"))
+        self.doc.add_paragraph().paragraph_format.space_after = Pt(2)
+
+
+# ---------------------------------------------------------------- markdown parsing
+def split_tables(lines):
+    """מפצל שורות של טבלת markdown לתאים."""
+    def cells(line):
+        line = line.strip()
+        if line.startswith("|"):
+            line = line[1:]
+        if line.endswith("|"):
+            line = line[:-1]
+        return [c.strip() for c in re.split(r"(?<!\\)\|", line)]
+
+    out = []
+    for line in lines:
+        out.append(cells(line))
+    if len(out) > 1 and all(re.fullmatch(r":?-{2,}:?", c) for c in out[1] if c):
+        out.pop(1)
+    return out
+
+
+def convert_md(book: Book, path):
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        s = line.strip()
+
+        if not s:
+            i += 1
+            continue
+
+        # code fence
+        if s.startswith("```"):
+            i += 1
+            buf = []
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                buf.append(lines[i])
+                i += 1
+            i += 1
+            book.code(buf)
+            continue
+
+        # HTML comment
+        if s.startswith("<!--"):
+            while i < len(lines) and "-->" not in lines[i]:
+                i += 1
+            i += 1
+            continue
+
+        # heading
+        m = re.match(r"^(#{1,6})\s+(.*)$", s)
+        if m:
+            level = min(len(m.group(1)), 4)
+            book.heading(level, m.group(2).strip())
+            i += 1
+            continue
+
+        # horizontal rule
+        if re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", s):
+            i += 1
+            continue
+
+        # table
+        if s.startswith("|"):
+            tbl = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                tbl.append(lines[i])
+                i += 1
+            book.table(split_tables(tbl))
+            continue
+
+        # blockquote
+        if s.startswith(">"):
+            buf = []
+            while i < len(lines) and lines[i].strip().startswith(">"):
+                buf.append(lines[i].strip().lstrip(">").strip())
+                i += 1
+            for b in buf:
+                p = book.para(b)
+                for run in p.runs:
+                    run.font.color.rgb = SOFT
+                p.paragraph_format.right_indent = Cm(0.5)
+                shade(p, "EAF4F3")
+            continue
+
+        # ordered list
+        if re.match(r"^\d+\.\s+", s):
+            items = []
+            while i < len(lines) and re.match(r"^\d+\.\s+", lines[i].strip()):
+                items.append(re.sub(r"^\d+\.\s+", "", lines[i].strip()))
+                i += 1
+            book.bullets(items, ordered=True)
+            continue
+
+        # unordered list
+        if re.match(r"^[-*+]\s+", s):
+            items = []
+            while i < len(lines) and re.match(r"^[-*+]\s+", lines[i].strip()):
+                items.append(re.sub(r"^[-*+]\s+", "", lines[i].strip()))
+                i += 1
+            book.bullets(items)
+            continue
+
+        # plain paragraph — join continuation lines
+        buf = [s]
+        i += 1
+        while i < len(lines):
+            nxt = lines[i].strip()
+            if (not nxt or nxt.startswith(("|", "```", "#", ">")) or re.match(r"^(\d+\.|[-*+])\s+", nxt)
+                    or re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", nxt)):
+                break
+            buf.append(nxt)
+            i += 1
+        book.para(" ".join(buf))
+
+
+# ---------------------------------------------------------------- front matter
+def add_title_page(doc):
+    for _ in range(4):
+        doc.add_paragraph()
+    p = doc.add_paragraph()
+    run = p.add_run("סמינר כהנא שערי דעת — בני ברק")
+    run.font.size = Pt(14)
+    run.font.color.rgb = SOFT
+    rtl_run(run, True)
+    rtl_paragraph(p)
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    p = doc.add_paragraph()
+    run = p.add_run("Smart Stay")
+    run.font.size = Pt(40)
+    run.bold = True
+    run.font.color.rgb = ACCENT
+    rtl_run(run, False)
+    rtl_paragraph(p)
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    p = doc.add_paragraph()
+    run = p.add_run("מערכת חכמה להרשמה ולשיבוץ לנופשים")
+    run.font.size = Pt(17)
+    run.font.color.rgb = SOFT
+    rtl_run(run, True)
+    rtl_paragraph(p)
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+
+    fields = [("מגישה", ""), ("תעודת זהות", ""), ("מגמה", ""), ("מנחה", ""), ("שנת לימודים", "תשפ״ו")]
+    for k, v in fields:
+        p = doc.add_paragraph()
+        r1 = p.add_run(k + ":  ")
+        r1.bold = True
+        r1.font.color.rgb = SOFT
+        rtl_run(r1, True)
+        r2 = p.add_run(v if v else "_" * 28)
+        rtl_run(r2, True)
+        rtl_paragraph(p)
+        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_after = Pt(12)
+
+    for _ in range(6):
+        doc.add_paragraph()
+    p = doc.add_paragraph()
+    run = p.add_run("ספר פרויקט · גרסה 1.0")
+    run.font.size = Pt(10)
+    run.font.color.rgb = SOFT
+    rtl_run(run, True)
+    rtl_paragraph(p)
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    doc.add_page_break()
+
+
+def add_toc(doc):
+    book = Book(doc)
+    book.heading(1, "תוכן העניינים")
+    p = doc.add_paragraph()
+    add_field(p, r'TOC \o "1-3" \h \z \u', "לחצו כאן ואז F9 לעדכון תוכן העניינים")
+    rtl_paragraph(p)
+
+
+# ---------------------------------------------------------------- main
+def main():
+    doc = Document()
+    setup_styles(doc)
+    add_title_page(doc)
+    add_toc(doc)
+
+    book = Book(doc)
+    for ch in CHAPTERS:
+        path = os.path.join(HERE, ch + ".md")
+        if not os.path.exists(path):
+            print(f"חסר פרק: {ch}", file=sys.stderr)
+            continue
+        convert_md(book, path)
+
+    doc.core_properties.title = "Smart Stay — ספר פרויקט"
+    doc.core_properties.subject = "מערכת הרשמה ושיבוץ לנופשים"
+    doc.core_properties.author = ""
+    doc.core_properties.language = "he-IL"
+    doc.save(OUT)
+    print("נבנה:", OUT, f"({round(os.path.getsize(OUT) / 1024)} KB)")
+
+
+if __name__ == "__main__":
+    main()

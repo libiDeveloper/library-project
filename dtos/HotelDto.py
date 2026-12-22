@@ -4,7 +4,7 @@ from pydantic import BaseModel
 class HotelBase(BaseModel):
     Name: str
     Address: str
-    Kosher: bool
+    Kosher: bool = True
     ContactPerson: str
 
 
