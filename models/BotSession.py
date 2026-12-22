@@ -5,7 +5,7 @@
 שיחת רישום יכולה להתחיל לפני שיש רשומת משתמשת (טלפון חדש).
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import Column, DateTime, Integer, Text
 
@@ -23,5 +23,5 @@ class BotSession(Base):
     Status = Column(Text, nullable=False, default="PENDING")
     CurrentQuestionID = Column(Text, nullable=True)
     AnswersJSON = Column(Text, nullable=False, default="[]")
-    CreatedAt = Column(DateTime, default=datetime.utcnow)
-    UpdatedAt = Column(DateTime, default=datetime.utcnow)
+    CreatedAt = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    UpdatedAt = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))

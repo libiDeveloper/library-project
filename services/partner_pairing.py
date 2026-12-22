@@ -11,7 +11,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -83,7 +83,7 @@ def _save_status(
         db.add(status)
     status.PartnerUserID = partner_user_id
     status.ReciprocalRequestID = reciprocal_request_id
-    status.UpdatedAt = datetime.utcnow()
+    status.UpdatedAt = datetime.now(timezone.utc).replace(tzinfo=None)
     db.commit()
     db.refresh(status)
     return status
@@ -108,7 +108,7 @@ def _close_status(db: Session, *, user_id: int, vacation_id: int, partner_user_i
         status = query.filter(PartnerRequestStatus.PartnerPhone == _digit_phone(partner_phone)).first()
     if status:
         status.Status = "matched"
-        status.UpdatedAt = datetime.utcnow()
+        status.UpdatedAt = datetime.now(timezone.utc).replace(tzinfo=None)
         db.commit()
 
 
@@ -297,7 +297,7 @@ def pending_messages(db: Session, *, user_id: int, vacation_id: int, remind: boo
         )
         .all()
     )
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     messages = []
     for status in statuses:
         if remind and status.LastReminderAt and now - status.LastReminderAt < REMINDER_INTERVAL:
@@ -352,8 +352,8 @@ def send_reminder(db: Session, *, user_id: int, vacation_id: int, partner_phone:
     status = _find_request_status(db, user_id, vacation_id, normalized)
     if not status:
         return {"sent": False, "message": "לא נמצאה בקשת שותפות ממתינה עם המספר הזה."}
-    status.LastReminderAt = datetime.utcnow()
-    status.UpdatedAt = datetime.utcnow()
+    status.LastReminderAt = datetime.now(timezone.utc).replace(tzinfo=None)
+    status.UpdatedAt = datetime.now(timezone.utc).replace(tzinfo=None)
     db.commit()
     partner = db.query(User).filter(User.UserID == status.PartnerUserID).first() if status.PartnerUserID else None
     name = (partner.Name if partner else "") or normalized

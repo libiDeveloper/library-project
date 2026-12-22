@@ -1,7 +1,7 @@
 import os
 import shutil
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(__file__))
 DB_PATH = os.path.join(ROOT, 'smart_stay.db')
@@ -10,7 +10,7 @@ def backup_db(db_path: str):
     if not os.path.exists(db_path):
         print('DB not found at', db_path)
         return None
-    ts = datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')
+    ts = datetime.now(timezone.utc).replace(tzinfo=None).strftime('%Y%m%dT%H%M%SZ')
     bak = db_path + f'.bak.{ts}'
     shutil.copy2(db_path, bak)
     print('Backup created:', bak)

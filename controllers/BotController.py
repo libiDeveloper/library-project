@@ -1,5 +1,5 @@
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -310,7 +310,7 @@ def get_current_question(session_id: int, db: Session = Depends(get_db)):
         first_question = next_question(None)
         if first_question:
             session["CurrentQuestionID"] = first_question["id"]
-            session["UpdatedAt"] = datetime.utcnow()
+            session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
             BotSessionRepository(db).save(session)
 
     return {
@@ -333,7 +333,7 @@ def verify_phone(session_id: int, db: Session = Depends(get_db)):
     session["UserID"] = user.UserID if user else None
     first_question = next_question(None)
     session["CurrentQuestionID"] = first_question["id"] if first_question else None
-    session["UpdatedAt"] = datetime.utcnow()
+    session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
 
     if user:
         group_text = f"את שייכת לקבוצה {group.GroupName}." if group else "נראה שאת נרשמת כיחידנית."
@@ -387,7 +387,7 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
     current_status = session.get("Status")
     if current_status in {None, "PENDING"}:
         session["Status"] = "IN_PROGRESS"
-        session["UpdatedAt"] = datetime.utcnow()
+        session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
     elif current_status != "IN_PROGRESS":
         raise HTTPException(status_code=400, detail="Session is not in progress")
 
@@ -555,7 +555,7 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
                     "AnswerText": payload.AnswerText,
                     "ParsedValue": parsed_value,
                     "IsFinal": payload.IsFinal,
-                    "CreatedAt": datetime.utcnow(),
+                    "CreatedAt": datetime.now(timezone.utc).replace(tzinfo=None),
                 }
             )
             session["answers"] = answers
@@ -636,7 +636,7 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
         # לכן אין מה לקדם. קידום השאלה קורה כבר בשלב שמירת התשובה,
         # ולכן רק קוראים את המצב המעודכן של השיחה.
         response_next_question_id = session.get("CurrentQuestionID") or "QUESTION_WELCOME"
-        session["UpdatedAt"] = datetime.utcnow()
+        session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
         BotSessionRepository(db).save(session)
 
         response = {
@@ -670,7 +670,7 @@ async def add_answer(session_id: int, request: Request, db: Session = Depends(ge
         next_question_id = "QUESTION_COMPLETE"
 
     session["CurrentQuestionID"] = next_question_id or session.get("CurrentQuestionID")
-    session["UpdatedAt"] = datetime.utcnow()
+    session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
     BotSessionRepository(db).save(session)
 
     response_message = None
@@ -716,6 +716,6 @@ def complete_session(session_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Bot session not found")
 
     session["Status"] = "COMPLETED"
-    session["UpdatedAt"] = datetime.utcnow()
+    session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
     BotSessionRepository(db).save(session)
     return {"message": "Session completed", "session_id": session["SessionID"]}

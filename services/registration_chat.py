@@ -16,7 +16,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -575,7 +575,7 @@ def _forward(db: Session, session: dict, question_id: str, answer_text: str) -> 
             "AnswerText": answer_text,
             "ParsedValue": parsed_value,
             "IsFinal": question_id == "QUESTION_FINAL_CONFIRMATION" and parsed_value is True,
-            "CreatedAt": datetime.utcnow(),
+            "CreatedAt": datetime.now(timezone.utc).replace(tzinfo=None),
         }
     )
     session["answers"] = answers
@@ -589,7 +589,7 @@ def _forward(db: Session, session: dict, question_id: str, answer_text: str) -> 
         # תשובה חדשה לשאלה שנשאלה שוב (למשל אישור סופי אחרי "לא") — מרעננים
         # את הדגל כדי שלא ייגרר מהתשובה הקודמת.
         session.pop("_completed", None)
-    session["UpdatedAt"] = datetime.utcnow()
+    session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
     BotSessionRepository(db).save(session)
 
     if question_id == "QUESTION_PARTNER_REQUEST" and session.get("UserID"):
@@ -1044,7 +1044,7 @@ def start_session(db: Session, *, vacation_id: int) -> dict:
     first_question = next_question(None)
     session["Status"] = "IN_PROGRESS"
     session["CurrentQuestionID"] = first_question["id"] if first_question else None
-    session["UpdatedAt"] = datetime.utcnow()
+    session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
     repository.save(session)
 
     vacation_info, _ = _vacation_info(db, vacation_id)
@@ -1139,7 +1139,7 @@ def send_message(
             user = UserRepository(db).get_by_phone(phone)
             if user:
                 session["UserID"] = user.UserID
-            session["UpdatedAt"] = datetime.utcnow()
+            session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
             repository.save(session)
             session = repository.get(session_id) or session
 
@@ -1422,7 +1422,7 @@ def _skip_question(db: Session, session: dict, repository: BotSessionRepository)
     session["CurrentQuestionID"] = next_id
     if next_id == "QUESTION_COMPLETE":
         session["Status"] = "COMPLETED"
-    session["UpdatedAt"] = datetime.utcnow()
+    session["UpdatedAt"] = datetime.now(timezone.utc).replace(tzinfo=None)
     repository.save(session)
     return True
 
