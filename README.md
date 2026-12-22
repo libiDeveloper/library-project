@@ -35,6 +35,16 @@ uvicorn main:app --reload --port 8000
 
 The API will be available at `http://localhost:8000`
 
+### Running the Frontend (development)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The site will be available at `http://localhost:5173` (Vite proxies `/api` to `http://127.0.0.1:8000`).
+
 ### Running Assignment Pipeline
 
 ```bash
@@ -57,16 +67,41 @@ python assignment/run_assignment.py
 │   ├── stage_4_conflict_analysis/      # Analyze solution quality
 │   ├── stage_5_optimization/           # Maximize satisfaction scores
 │   └── stage_6_solution/               # Extract & save placements
+├── bot/                                 # Registration chat flow & LLM integration
 ├── controllers/                         # FastAPI route handlers
 ├── models/                              # SQLAlchemy ORM models
 ├── services/                            # Business logic & repositories
-├── database/                            # Databasection & setup
+├── database/                            # Database connection & schema setup
 ├── dtos/                                # Data transfer objects
+├── frontend/                            # React + Vite site (Hebrew, RTL)
+│   ├── src/                             # Pages, components, API client
+│   └── public/                          # Static assets (logo, images)
+├── docs/                                # Project book & design documents
+├── scripts/                             # Seed data & maintenance tools
+├── tests/                               # Additional pytest suites
+├── .github/workflows/                   # CI (tests + frontend build)
 ├── main.py                              # FastAPI app entry point
 ├── create_tables.py                     # Database initialization
 ├── requirements.txt                     # Python dependencies
 └── pytest.ini                           # Test configuration
 ```
+
+---
+
+## 📚 Documentation
+
+The full project book and design documents live in [`docs/`](docs/) — including the
+functional specification, architecture, data model, algorithm description and user guide.
+
+---
+
+## 🔄 Continuous Integration
+
+Every push and pull request to `main` runs the GitHub Actions workflow in
+`.github/workflows/ci.yml`:
+
+- **Backend** — installs `requirements.txt`, creates a fresh SQLite schema and runs `pytest`.
+- **Frontend** — runs `npm ci`, `npm run typecheck` and `npm run build`.
 
 ---
 
