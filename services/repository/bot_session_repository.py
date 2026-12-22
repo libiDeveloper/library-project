@@ -6,7 +6,7 @@
 """
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from sqlalchemy.orm import Session
 
@@ -99,7 +99,7 @@ class BotSessionRepository:
         vacation_id: int | None = None,
         group_id: int | None = None,
     ) -> dict:
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         row = BotSession(
             UserID=None,
             VacationID=vacation_id,
@@ -149,5 +149,5 @@ class BotSessionRepository:
         if meta:
             answers = answers + [{"QuestionID": "_meta", "ParsedValue": meta}]
         row.AnswersJSON = json.dumps(_to_jsonable(answers), ensure_ascii=False)
-        row.UpdatedAt = session.get("UpdatedAt") or datetime.utcnow()
+        row.UpdatedAt = session.get("UpdatedAt") or datetime.now(timezone.utc).replace(tzinfo=None)
         self.db.commit()
