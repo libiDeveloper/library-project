@@ -68,5 +68,14 @@
   @media print{
     .cover{height:auto; min-height:0; padding-top:180px}
   }
+  /* --- figure / figcaption של האיורים --- */
+  .chapter figure{margin:18px 0 6px; text-align:center; page-break-inside:avoid}
+  .chapter figure img{margin:0 auto 4px}
+  .chapter figcaption{text-align:center; font-size:9.5pt; color:var(--soft); margin:0 0 18px; page-break-before:avoid}
+  /* --- מתמטיקה --- */
+  .math{font-family:Consolas,"Courier New",monospace; font-size:9.5pt; direction:ltr; unicode-bidi:embed; background:#f7f9fa; border:1px solid var(--line); border-radius:3px; padding:0 4px; white-space:nowrap}
+  .chapter pre.math{display:block; text-align:left; white-space:pre-wrap; padding:10px 14px; margin:12px 0; border-right:4px solid var(--accent); border-radius:6px}
+  /* --- ציטוט --- */
+  .chapter blockquote{margin:12px 0 16px; padding:10px 14px; background:var(--accent-soft); border-right:4px solid var(--accent); border-radius:6px; font-size:10pt}
 </style>
 </pre>
