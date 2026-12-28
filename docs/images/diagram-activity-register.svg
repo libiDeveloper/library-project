@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 390" width="770" height="390">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5866"/>
+    </marker>
+  </defs>
+  <style>
+  text{font-family:'Segoe UI','Arial Hebrew',Arial,sans-serif; fill:#1c2530}
+  .t{font-size:13px; font-weight:600; text-anchor:middle}
+  .s{font-size:10.5px; fill:#4a5866; text-anchor:middle}
+  .l{font-size:9.5px; fill:#4a5866}
+  .box{fill:#fff; stroke:#1f6f6b; stroke-width:1.5}
+  .soft{fill:#eaf4f3; stroke:#1f6f6b; stroke-width:1.2}
+  .warm{fill:#fff7e6; stroke:#e0b44a; stroke-width:1.2}
+  .grey{fill:#f1f4f6; stroke:#d9e0e7; stroke-width:1}
+  .dash{fill:#fff; stroke:#4a5866; stroke-dasharray:4 3}
+  .ar{stroke:#4a5866; stroke-width:1.6; fill:none; marker-end:url(#ar)}
+  .ard{stroke:#4a5866; stroke-width:1.4; fill:none; stroke-dasharray:4 3; marker-end:url(#ar)}
+  .bg{fill:#fbfcfd; stroke:#d9e0e7}
+</style>
+  <rect x="6" y="6" width="758" height="378" rx="10" class="bg"/>
+  <text x="400" y="28" class="t" style="font-size:15px">תרשים פעילות — תהליך ההרשמה בשיחה</text>
+<rect x="30" y="60" width="130" height="56" rx="10" class="soft"/>
+<text x="95" y="84" class="t" style="font-size:11px">התחלה</text>
+<text x="95" y="102" class="s" style="font-size:9px">POST /api/public/chat/start</text>
+<line x1="160" y1="88" x2="178" y2="88" class="ar"/>
+<rect x="180" y="60" width="130" height="56" rx="10" class="soft"/>
+<text x="245" y="84" class="t" style="font-size:11px">בחירת נופש</text>
+<text x="245" y="102" class="s" style="font-size:9px">GET /api/public/vacations</text>
+<line x1="310" y1="88" x2="328" y2="88" class="ar"/>
+<rect x="330" y="60" width="130" height="56" rx="10" class="soft"/>
+<text x="395" y="84" class="t" style="font-size:11px">טלפון</text>
+<text x="395" y="102" class="s" style="font-size:9px">10 ספרות · זיהוי חוזרת</text>
+<line x1="460" y1="88" x2="478" y2="88" class="ar"/>
+<rect x="480" y="60" width="130" height="56" rx="10" class="soft"/>
+<text x="545" y="84" class="t" style="font-size:11px">סוג הרשמה</text>
+<text x="545" y="102" class="s" style="font-size:9px">יחידנית / קבוצתית</text>
+<line x1="610" y1="88" x2="628" y2="88" class="ar"/>
+<rect x="630" y="60" width="130" height="56" rx="10" class="soft"/>
+<text x="695" y="84" class="t" style="font-size:11px">שם ומייל</text>
+<text x="695" y="102" class="s" style="font-size:9px">ולידציה</text>
+<line x1="695" y1="116" x2="695" y2="188" class="ard"/>
+<rect x="30" y="190" width="130" height="56" rx="10" class="box"/>
+<text x="95" y="214" class="t" style="font-size:11px">נגישות</text>
+<text x="95" y="232" class="s" style="font-size:9px">כן / לא</text>
+<line x1="160" y1="218" x2="178" y2="218" class="ar"/>
+<rect x="180" y="190" width="130" height="56" rx="10" class="box"/>
+<text x="245" y="214" class="t" style="font-size:11px">העדפות</text>
+<text x="245" y="232" class="s" style="font-size:9px">עד 5 · דירוג 1–5</text>
+<line x1="310" y1="218" x2="328" y2="218" class="ar"/>
+<rect x="330" y="190" width="130" height="56" rx="10" class="box"/>
+<text x="395" y="214" class="t" style="font-size:11px">שותפה</text>
+<text x="395" y="232" class="s" style="font-size:9px">טלפון חברה</text>
+<line x1="460" y1="218" x2="478" y2="218" class="ar"/>
+<rect x="480" y="190" width="130" height="56" rx="10" class="box"/>
+<text x="545" y="214" class="t" style="font-size:11px">סיכום</text>
+<text x="545" y="232" class="s" style="font-size:9px">מחיר משוער · אישור</text>
+<line x1="610" y1="218" x2="628" y2="218" class="ar"/>
+<rect x="630" y="190" width="130" height="56" rx="10" class="box"/>
+<text x="695" y="214" class="t" style="font-size:11px">שמירה</text>
+<text x="695" y="232" class="s" style="font-size:9px">users · vacationers_customers</text>
+<rect x="30" y="330" width="710" height="40" rx="8" class="warm"/>
+<text x="385" y="355" class="s" style="fill:#1c2530">בכל שאלה: תשובה חופשית → bot/parser.py (ולידציה) → במידת הצורך bot/llm.py → שמירה ב-bot_sessions</text>
+</svg>

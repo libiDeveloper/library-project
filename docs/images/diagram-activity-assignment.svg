@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 540" width="790" height="540">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5866"/>
+    </marker>
+  </defs>
+  <style>
+  text{font-family:'Segoe UI','Arial Hebrew',Arial,sans-serif; fill:#1c2530}
+  .t{font-size:13px; font-weight:600; text-anchor:middle}
+  .s{font-size:10.5px; fill:#4a5866; text-anchor:middle}
+  .l{font-size:9.5px; fill:#4a5866}
+  .box{fill:#fff; stroke:#1f6f6b; stroke-width:1.5}
+  .soft{fill:#eaf4f3; stroke:#1f6f6b; stroke-width:1.2}
+  .warm{fill:#fff7e6; stroke:#e0b44a; stroke-width:1.2}
+  .grey{fill:#f1f4f6; stroke:#d9e0e7; stroke-width:1}
+  .dash{fill:#fff; stroke:#4a5866; stroke-dasharray:4 3}
+  .ar{stroke:#4a5866; stroke-width:1.6; fill:none; marker-end:url(#ar)}
+  .ard{stroke:#4a5866; stroke-width:1.4; fill:none; stroke-dasharray:4 3; marker-end:url(#ar)}
+  .bg{fill:#fbfcfd; stroke:#d9e0e7}
+</style>
+  <rect x="6" y="6" width="778" height="528" rx="10" class="bg"/>
+  <text x="400" y="28" class="t" style="font-size:15px">תרשים פעילות — הרצת שיבוץ</text>
+<rect x="300" y="50" width="200" height="44" rx="8" class="soft"/>
+<text x="400.0" y="72" class="t">POST /api/assignments/run</text>
+<text x="400.0" y="90" class="s">VacationID</text>
+<rect x="300" y="120" width="200" height="44" rx="8" class="box"/>
+<text x="400.0" y="142" class="t">AssignmentEngine.run</text>
+<text x="400.0" y="160" class="s">טעינת נופש · מלון · חדרים</text>
+<rect x="300" y="190" width="200" height="44" rx="8" class="box"/>
+<text x="400.0" y="212" class="t">Stage 2 · אילוצים</text>
+<text x="400.0" y="230" class="s">C1–C5 · domains</text>
+<rect x="300" y="260" width="200" height="44" rx="8" class="box"/>
+<text x="400.0" y="282" class="t">Stage 3 · CP-SAT</text>
+<text x="400.0" y="300" class="s">MRV · 8 workers · 300s</text>
+<rect x="300" y="330" width="200" height="44" rx="8" class="box"/>
+<text x="400.0" y="352" class="t">Stage 4 · סטטיסטיקה</text>
+<text x="400.0" y="370" class="s">objective · bound · conflicts</text>
+<rect x="300" y="400" width="200" height="44" rx="8" class="box"/>
+<text x="400.0" y="422" class="t">Stage 5 · מטרה</text>
+<text x="400.0" y="440" class="s">S(u,r) + B(u)</text>
+<rect x="300" y="470" width="200" height="44" rx="8" class="box"/>
+<text x="400.0" y="492" class="t">Stage 6 · שמירה</text>
+<text x="400.0" y="510" class="s">placements · Excel · explain</text>
+<line x1="400" y1="94" x2="400" y2="118" class="ar"/>
+<line x1="400" y1="164" x2="400" y2="188" class="ar"/>
+<line x1="400" y1="234" x2="400" y2="258" class="ar"/>
+<line x1="400" y1="304" x2="400" y2="328" class="ar"/>
+<line x1="400" y1="374" x2="400" y2="398" class="ar"/>
+<line x1="400" y1="444" x2="400" y2="468" class="ar"/>
+<rect x="560" y="250" width="190" height="60" rx="8" class="warm"/>
+<text x="655" y="274" class="t" style="font-size:11px">INFEASIBLE?</text>
+<text x="655" y="292" class="s" style="font-size:9px">capacity / partner_unavailable</text>
+<line x1="500" y1="282" x2="558" y2="282" class="ard"/>
+<text x="530" y="276" class="l" text-anchor="middle" style="font-size:8px">לא</text>
+<rect x="40" y="250" width="190" height="60" rx="8" class="grey"/>
+<text x="135" y="274" class="t" style="font-size:11px">assigned_guard</text>
+<text x="135" y="292" class="s" style="font-size:9px">ביטול בקשות חוסמות</text>
+<line x1="300" y1="212" x2="232" y2="280" class="ard"/>
+</svg>

@@ -25,13 +25,15 @@ ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "ספר-פרויקט.docx")
 
 CHAPTERS = [
-    "תקציר", "מבוא", "רקע-תיאורטי", "אתגרים-והצורך", "דרכי-פתרון-ומטרות",
-    "הצעת-פרויקט", "אפיון-פונקציונלי", "use-cases", "אפיון-וסביבת-פיתוח",
-    "מודול-המערכת", "ארכיטקטורה-top-down", "ארכיטקטורה", "מבני-נתונים",
-    "מחלקות", "מסכים", "אלגוריתם-מרכזי", "קוד-התוכנית", "מסד-הנתונים",
-    "ספריות", "בדיקות-והערכה", "אבטחת-מידע", "מדריך-למשתמש", "מסקנות",
-    "פיתוחים-עתידיים", "ביבליוגרפיה", "נספח-מפת-קוד",
+    "פרק-1-הצעת-הפרויקט", "פרק-2-תקציר-ומבוא", "פרק-3-אפיון-וניתוח-דרישות",
+    "פרק-4-האלגוריתם-המרכזי", "פרק-5-ארכיטקטורה-ועיצוב-תוכנה",
+    "פרק-6-מימוש-בדיקות-וסיכום",
 ]
+
+# ![כיתוב](נתיב) — נתיב יחסי לתיקיית docs/
+IMAGE_RE = re.compile(r"^!\[(.*?)\]\((.+?)\)\s*$")
+MAX_IMG_W_CM = 15.5
+MAX_IMG_H_CM = 19.0
 
 INK = RGBColor(0x1C, 0x25, 0x30)
 SOFT = RGBColor(0x4A, 0x58, 0x66)
@@ -290,6 +292,44 @@ class Book:
             p.paragraph_format.right_indent = Cm(0.6)
             p.paragraph_format.first_line_indent = Cm(-0.4)
 
+    # ---- image + caption
+    def image(self, caption, rel_path, base_dir):
+        path = os.path.normpath(os.path.join(base_dir, rel_path))
+        if not os.path.exists(path):
+            print(f"חסר תמונה: {rel_path}", file=sys.stderr)
+            return
+        try:
+            from PIL import Image
+            with Image.open(path) as im:
+                w_px, h_px = im.size
+        except Exception:
+            w_px = h_px = None
+
+        p = self.doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.keep_with_next = True
+        p.paragraph_format.space_before = Pt(8)
+        p.paragraph_format.space_after = Pt(2)
+        run = p.add_run()
+        if w_px and h_px:
+            w_cm = min(MAX_IMG_W_CM, w_px / 96.0 * 2.54)
+            h_cm = w_cm * h_px / w_px
+            if h_cm > MAX_IMG_H_CM:
+                h_cm = MAX_IMG_H_CM
+                w_cm = h_cm * w_px / h_px
+            run.add_picture(path, width=Cm(w_cm))
+        else:
+            run.add_picture(path, width=Cm(MAX_IMG_W_CM))
+
+        cap = self.doc.add_paragraph()
+        cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        cap.paragraph_format.space_after = Pt(12)
+        r = cap.add_run(caption)
+        r.font.size = Pt(9.5)
+        r.font.color.rgb = SOFT
+        rtl_run(r, has_heb(caption))
+        rtl_paragraph(cap, has_heb(caption))
+
     # ---- table
     def table(self, rows):
         if not rows:
@@ -385,6 +425,13 @@ def convert_md(book: Book, path):
             i += 1
             continue
 
+        # image
+        m = IMAGE_RE.match(s)
+        if m:
+            book.image(m.group(1).strip(), m.group(2).strip(), os.path.dirname(path))
+            i += 1
+            continue
+
         # heading
         m = re.match(r"^(#{1,6})\s+(.*)$", s)
         if m:
@@ -444,7 +491,7 @@ def convert_md(book: Book, path):
         i += 1
         while i < len(lines):
             nxt = lines[i].strip()
-            if (not nxt or nxt.startswith(("|", "```", "#", ">")) or re.match(r"^(\d+\.|[-*+])\s+", nxt)
+            if (not nxt or nxt.startswith(("|", "```", "#", ">", "![")) or re.match(r"^(\d+\.|[-*+])\s+", nxt)
                     or re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", nxt)):
                 break
             buf.append(nxt)
@@ -454,36 +501,36 @@ def convert_md(book: Book, path):
 
 # ---------------------------------------------------------------- front matter
 def add_title_page(doc):
-    for _ in range(4):
+    def centered(text, size, color, bold=False, rtl=True, space_after=None):
+        p = doc.add_paragraph()
+        run = p.add_run(text)
+        run.font.size = Pt(size)
+        run.bold = bold
+        run.font.color.rgb = color
+        rtl_run(run, rtl)
+        rtl_paragraph(p)
+        p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if space_after is not None:
+            p.paragraph_format.space_after = Pt(space_after)
+        return p
+
+    for _ in range(3):
         doc.add_paragraph()
-    p = doc.add_paragraph()
-    run = p.add_run("סמינר כהנא שערי דעת — בני ברק")
-    run.font.size = Pt(14)
-    run.font.color.rgb = SOFT
-    rtl_run(run, True)
-    rtl_paragraph(p)
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    centered("סמינר שערי דעת - בני ברק", 14, SOFT)
+    centered("המחלקה להנדסת תוכנה", 12, SOFT)
+    centered("ספר פרויקט גמר", 12.5, ACCENT, bold=True, space_after=18)
 
-    p = doc.add_paragraph()
-    run = p.add_run("Smart Stay")
-    run.font.size = Pt(40)
-    run.bold = True
-    run.font.color.rgb = ACCENT
-    rtl_run(run, False)
-    rtl_paragraph(p)
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p = centered("Smart Stay", 40, ACCENT, bold=True, rtl=False, space_after=4)
+    centered("מערכת חכמה להרשמה ולשיבוץ לנופשים", 17, SOFT, space_after=24)
 
-    p = doc.add_paragraph()
-    run = p.add_run("מערכת חכמה להרשמה ולשיבוץ לנופשים")
-    run.font.size = Pt(17)
-    run.font.color.rgb = SOFT
-    rtl_run(run, True)
-    rtl_paragraph(p)
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
-
-    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
-
-    fields = [("מגישה", ""), ("תעודת זהות", ""), ("מגמה", ""), ("מנחה", ""), ("שנת לימודים", "תשפ״ו")]
+    fields = [
+        ("מוגש על ידי", "חני רובינשטיין, ליבי ורדיגר, מלכי קאהן"),
+        ("תעודת זהות", ""),
+        ("שם המנחה", "נעמה בן חמו"),
+        ("מגמה", "הנדסת תוכנה"),
+        ("שנת לימודים", "תשפ״ו"),
+        ("תאריך הגשה", "ספטמבר 2026"),
+    ]
     for k, v in fields:
         p = doc.add_paragraph()
         r1 = p.add_run(k + ":  ")
@@ -494,17 +541,11 @@ def add_title_page(doc):
         rtl_run(r2, True)
         rtl_paragraph(p)
         p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.space_after = Pt(12)
+        p.paragraph_format.space_after = Pt(10)
 
-    for _ in range(6):
+    for _ in range(4):
         doc.add_paragraph()
-    p = doc.add_paragraph()
-    run = p.add_run("ספר פרויקט · גרסה 1.0")
-    run.font.size = Pt(10)
-    run.font.color.rgb = SOFT
-    rtl_run(run, True)
-    rtl_paragraph(p)
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    centered("ספר פרויקט · גרסה 1.0", 10, SOFT)
     doc.add_page_break()
 
 

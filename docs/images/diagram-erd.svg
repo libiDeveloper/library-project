@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 740" width="840" height="740">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5866"/>
+    </marker>
+  </defs>
+  <style>
+  text{font-family:'Segoe UI','Arial Hebrew',Arial,sans-serif; fill:#1c2530}
+  .t{font-size:13px; font-weight:600; text-anchor:middle}
+  .s{font-size:10.5px; fill:#4a5866; text-anchor:middle}
+  .l{font-size:9.5px; fill:#4a5866}
+  .box{fill:#fff; stroke:#1f6f6b; stroke-width:1.5}
+  .soft{fill:#eaf4f3; stroke:#1f6f6b; stroke-width:1.2}
+  .warm{fill:#fff7e6; stroke:#e0b44a; stroke-width:1.2}
+  .grey{fill:#f1f4f6; stroke:#d9e0e7; stroke-width:1}
+  .dash{fill:#fff; stroke:#4a5866; stroke-dasharray:4 3}
+  .ar{stroke:#4a5866; stroke-width:1.6; fill:none; marker-end:url(#ar)}
+  .ard{stroke:#4a5866; stroke-width:1.4; fill:none; stroke-dasharray:4 3; marker-end:url(#ar)}
+  .bg{fill:#fbfcfd; stroke:#d9e0e7}
+</style>
+  <rect x="6" y="6" width="828" height="728" rx="10" class="bg"/>
+  <text x="420" y="28" class="t" style="font-size:15px">תרשים ישויות-קשרים — 18 טבלאות (ERD)</text>
+<rect x="560" y="50" width="180" height="76" rx="6" class="box"/>
+<rect x="560" y="50" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="650.0" y="65" class="t" style="font-size:11px">users</text>
+<text x="568" y="88" class="l" style="font-size:9px">PK UserID</text>
+<text x="568" y="102" class="l" style="font-size:9px">Name · Phone (UQ)</text>
+<text x="568" y="116" class="l" style="font-size:9px">Email (UQ) · Credit</text>
+<rect x="560" y="160" width="180" height="76" rx="6" class="box"/>
+<rect x="560" y="160" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="650.0" y="175" class="t" style="font-size:11px">vacationers_customers</text>
+<text x="568" y="198" class="l" style="font-size:9px">PK VacationIDForCustomers</text>
+<text x="568" y="212" class="l" style="font-size:9px">FK UserID · FK VacationID</text>
+<text x="568" y="226" class="l" style="font-size:9px">UpdateDate · GroupMemberNumber</text>
+<rect x="560" y="280" width="180" height="90" rx="6" class="box"/>
+<rect x="560" y="280" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="650.0" y="295" class="t" style="font-size:11px">placements</text>
+<text x="568" y="318" class="l" style="font-size:9px">PK PlacementID</text>
+<text x="568" y="332" class="l" style="font-size:9px">FK RoomID</text>
+<text x="568" y="346" class="l" style="font-size:9px">FK VacationersCustomersID</text>
+<text x="568" y="360" class="l" style="font-size:9px">Price</text>
+<rect x="560" y="390" width="180" height="76" rx="6" class="box"/>
+<rect x="560" y="390" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="650.0" y="405" class="t" style="font-size:11px">partner_requests</text>
+<text x="568" y="428" class="l" style="font-size:9px">PK PartnerRequestID</text>
+<text x="568" y="442" class="l" style="font-size:9px">FK UserIDMember1</text>
+<text x="568" y="456" class="l" style="font-size:9px">FK UserIDMember2 · FK VacationID</text>
+<rect x="560" y="490" width="180" height="90" rx="6" class="box"/>
+<rect x="560" y="490" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="650.0" y="505" class="t" style="font-size:11px">partner_request_statuses</text>
+<text x="568" y="528" class="l" style="font-size:9px">PK StatusID</text>
+<text x="568" y="542" class="l" style="font-size:9px">Status · PartnerPhone</text>
+<text x="568" y="556" class="l" style="font-size:9px">PartnerUserID · ReciprocalRequestID</text>
+<text x="568" y="570" class="l" style="font-size:9px">LastReminderAt · CreatedAt · UpdatedAt</text>
+<rect x="320" y="50" width="180" height="104" rx="6" class="box"/>
+<rect x="320" y="50" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="410.0" y="65" class="t" style="font-size:11px">vacations</text>
+<text x="328" y="88" class="l" style="font-size:9px">PK VacationID</text>
+<text x="328" y="102" class="l" style="font-size:9px">FK HotelID</text>
+<text x="328" y="116" class="l" style="font-size:9px">StartV · EndV · Program</text>
+<text x="328" y="130" class="l" style="font-size:9px">BasicCost · NumberOfRooms</text>
+<text x="328" y="144" class="l" style="font-size:9px">NumberOfFloors · IsPublished</text>
+<rect x="320" y="230" width="180" height="76" rx="6" class="box"/>
+<rect x="320" y="230" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="410.0" y="245" class="t" style="font-size:11px">hotels</text>
+<text x="328" y="268" class="l" style="font-size:9px">PK HotelID</text>
+<text x="328" y="282" class="l" style="font-size:9px">Name · Address</text>
+<text x="328" y="296" class="l" style="font-size:9px">Kosher · ContactPerson</text>
+<rect x="320" y="330" width="180" height="90" rx="6" class="box"/>
+<rect x="320" y="330" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="410.0" y="345" class="t" style="font-size:11px">rooms</text>
+<text x="328" y="368" class="l" style="font-size:9px">PK RoomID</text>
+<text x="328" y="382" class="l" style="font-size:9px">RoomNumber · Floor</text>
+<text x="328" y="396" class="l" style="font-size:9px">FK HotelID</text>
+<text x="328" y="410" class="l" style="font-size:9px">NumberOfBeds</text>
+<rect x="320" y="450" width="180" height="76" rx="6" class="box"/>
+<rect x="320" y="450" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="410.0" y="465" class="t" style="font-size:11px">hotel_preferences</text>
+<text x="328" y="488" class="l" style="font-size:9px">PK HotelPreferencesID</text>
+<text x="328" y="502" class="l" style="font-size:9px">FK HotelID · FK PreferencesID</text>
+<text x="328" y="516" class="l" style="font-size:9px">Price</text>
+<rect x="80" y="50" width="180" height="62" rx="6" class="box"/>
+<rect x="80" y="50" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="170.0" y="65" class="t" style="font-size:11px">preferences</text>
+<text x="88" y="88" class="l" style="font-size:9px">PK PreferencesID</text>
+<text x="88" y="102" class="l" style="font-size:9px">PreferenceType (Enum)</text>
+<rect x="80" y="150" width="180" height="90" rx="6" class="box"/>
+<rect x="80" y="150" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="170.0" y="165" class="t" style="font-size:11px">customer_preferences</text>
+<text x="88" y="188" class="l" style="font-size:9px">PK CustomerPreferencesID</text>
+<text x="88" y="202" class="l" style="font-size:9px">Rating (1–5)</text>
+<text x="88" y="216" class="l" style="font-size:9px">FK UserID · FK PreferencesID</text>
+<text x="88" y="230" class="l" style="font-size:9px">FK VacationID</text>
+<rect x="80" y="280" width="180" height="62" rx="6" class="box"/>
+<rect x="80" y="280" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="170.0" y="295" class="t" style="font-size:11px">room_preferences</text>
+<text x="88" y="318" class="l" style="font-size:9px">PK RoomPreferencesID</text>
+<text x="88" y="332" class="l" style="font-size:9px">FK RoomID · FK PreferencesID</text>
+<rect x="80" y="370" width="180" height="76" rx="6" class="box"/>
+<rect x="80" y="370" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="170.0" y="385" class="t" style="font-size:11px">preference_prices</text>
+<text x="88" y="408" class="l" style="font-size:9px">PK PreferencePriceID</text>
+<text x="88" y="422" class="l" style="font-size:9px">FK PreferencesID</text>
+<text x="88" y="436" class="l" style="font-size:9px">AdditionalPrice</text>
+<rect x="80" y="470" width="180" height="104" rx="6" class="box"/>
+<rect x="80" y="470" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="170.0" y="485" class="t" style="font-size:11px">groups</text>
+<text x="88" y="508" class="l" style="font-size:9px">PK GroupID</text>
+<text x="88" y="522" class="l" style="font-size:9px">FK UserID · GroupName</text>
+<text x="88" y="536" class="l" style="font-size:9px">NumberofParticipants</text>
+<text x="88" y="550" class="l" style="font-size:9px">FK VacationID · GroupPrice</text>
+<text x="88" y="564" class="l" style="font-size:9px">IndividualPrice · PaidAsAGroup</text>
+<rect x="80" y="600" width="180" height="62" rx="6" class="box"/>
+<rect x="80" y="600" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="170.0" y="615" class="t" style="font-size:11px">group_members</text>
+<text x="88" y="638" class="l" style="font-size:9px">PK IDOfGroupMembers</text>
+<text x="88" y="652" class="l" style="font-size:9px">FK GroupID · Telephone</text>
+<rect x="320" y="560" width="180" height="76" rx="6" class="box"/>
+<rect x="320" y="560" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="410.0" y="575" class="t" style="font-size:11px">workers</text>
+<text x="328" y="598" class="l" style="font-size:9px">PK IDCard</text>
+<text x="328" y="612" class="l" style="font-size:9px">Name · PhoneNumber · Email</text>
+<text x="328" y="626" class="l" style="font-size:9px">FK Permissions</text>
+<rect x="320" y="660" width="180" height="62" rx="6" class="box"/>
+<rect x="320" y="660" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="410.0" y="675" class="t" style="font-size:11px">permissions</text>
+<text x="328" y="698" class="l" style="font-size:9px">PK AuthorizationID</text>
+<text x="328" y="712" class="l" style="font-size:9px">AuthorizationType</text>
+<rect x="560" y="620" width="180" height="90" rx="6" class="box"/>
+<rect x="560" y="620" width="180" height="22" rx="6" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1"/>
+<text x="650.0" y="635" class="t" style="font-size:11px">bot_sessions</text>
+<text x="568" y="658" class="l" style="font-size:9px">PK SessionID</text>
+<text x="568" y="672" class="l" style="font-size:9px">UserID · VacationID · GroupID (רך)</text>
+<text x="568" y="686" class="l" style="font-size:9px">Phone · Status · CurrentQuestionID</text>
+<text x="568" y="700" class="l" style="font-size:9px">AnswersJSON · CreatedAt · UpdatedAt</text>
+<line x1="650" y1="112" x2="650" y2="160" class="ard"/>
+<text x="660.0" y="133.0" class="l" text-anchor="middle" style="font-size:8px">1:N</text>
+<line x1="650" y1="222" x2="650" y2="280" class="ard"/>
+<text x="660.0" y="248.0" class="l" text-anchor="middle" style="font-size:8px">1:N</text>
+<line x1="650" y1="342" x2="650" y2="390" class="ard"/>
+<text x="660.0" y="363.0" class="l" text-anchor="middle" style="font-size:8px">1:N</text>
+<line x1="650" y1="452" x2="650" y2="490" class="ard"/>
+<text x="660.0" y="468.0" class="l" text-anchor="middle" style="font-size:8px">1:N</text>
+<line x1="560" y1="190" x2="500" y2="190" class="ard"/>
+<text x="540.0" y="187.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="560" y1="300" x2="500" y2="300" class="ard"/>
+<text x="540.0" y="297.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="560" y1="320" x2="500" y2="360" class="ard"/>
+<text x="540.0" y="337.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="410" y1="120" x2="410" y2="230" class="ard"/>
+<text x="420.0" y="172.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="410" y1="300" x2="410" y2="330" class="ard"/>
+<text x="420.0" y="312.0" class="l" text-anchor="middle" style="font-size:8px">1:N</text>
+<line x1="320" y1="380" x2="260" y2="380" class="ard"/>
+<text x="300.0" y="377.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="320" y1="480" x2="260" y2="480" class="ard"/>
+<text x="300.0" y="477.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="320" y1="180" x2="260" y2="180" class="ard"/>
+<text x="300.0" y="177.0" class="l" text-anchor="middle" style="font-size:8px">1:N</text>
+<line x1="260" y1="230" x2="320" y2="260" class="ard"/>
+<text x="300.0" y="242.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="170" y1="112" x2="170" y2="150" class="ard"/>
+<text x="180.0" y="128.0" class="l" text-anchor="middle" style="font-size:8px">1:N</text>
+<line x1="260" y1="170" x2="320" y2="170" class="ard"/>
+<text x="300.0" y="167.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="170" y1="200" x2="170" y2="280" class="ard"/>
+<text x="180.0" y="237.0" class="l" text-anchor="middle" style="font-size:8px">1:N</text>
+<line x1="170" y1="330" x2="170" y2="370" class="ard"/>
+<text x="180.0" y="347.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="170" y1="520" x2="170" y2="600" class="ard"/>
+<text x="180.0" y="557.0" class="l" text-anchor="middle" style="font-size:8px">1:N</text>
+<line x1="410" y1="610" x2="410" y2="660" class="ard"/>
+<text x="420.0" y="632.0" class="l" text-anchor="middle" style="font-size:8px">N:1</text>
+<line x1="560" y1="650" x2="500" y2="650" class="ard"/>
+<text x="540.0" y="647.0" class="l" text-anchor="middle" style="font-size:8px">—</text>
+</svg>

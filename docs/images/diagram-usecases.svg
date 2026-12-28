@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 500" width="840" height="500">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5866"/>
+    </marker>
+  </defs>
+  <style>
+  text{font-family:'Segoe UI','Arial Hebrew',Arial,sans-serif; fill:#1c2530}
+  .t{font-size:13px; font-weight:600; text-anchor:middle}
+  .s{font-size:10.5px; fill:#4a5866; text-anchor:middle}
+  .l{font-size:9.5px; fill:#4a5866}
+  .box{fill:#fff; stroke:#1f6f6b; stroke-width:1.5}
+  .soft{fill:#eaf4f3; stroke:#1f6f6b; stroke-width:1.2}
+  .warm{fill:#fff7e6; stroke:#e0b44a; stroke-width:1.2}
+  .grey{fill:#f1f4f6; stroke:#d9e0e7; stroke-width:1}
+  .dash{fill:#fff; stroke:#4a5866; stroke-dasharray:4 3}
+  .ar{stroke:#4a5866; stroke-width:1.6; fill:none; marker-end:url(#ar)}
+  .ard{stroke:#4a5866; stroke-width:1.4; fill:none; stroke-dasharray:4 3; marker-end:url(#ar)}
+  .bg{fill:#fbfcfd; stroke:#d9e0e7}
+</style>
+  <rect x="6" y="6" width="828" height="488" rx="10" class="bg"/>
+  <text x="420" y="28" class="t" style="font-size:15px">תרשים תרחישי שימוש (Use Cases)</text>
+<rect x="170" y="50" width="480" height="330" rx="10" class="bg"/>
+<text x="410" y="72" class="t" style="font-size:12px">Smart Stay</text>
+<ellipse cx="110" cy="190" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="110" y="194" class="s" style="fill:#1c2530; font-size:9.5px">UC1 · הרשמה לנופש (שיחה)</text>
+<ellipse cx="240" cy="190" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="240" y="194" class="s" style="fill:#1c2530; font-size:9.5px">UC2 · נופשת חוזרת</text>
+<ellipse cx="370" cy="190" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="370" y="194" class="s" style="fill:#1c2530; font-size:9.5px">UC3 · בקשת שותפה</text>
+<ellipse cx="500" cy="190" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="500" y="194" class="s" style="fill:#1c2530; font-size:9.5px">UC4 · השיבוץ שלי</text>
+<ellipse cx="110" cy="300" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="110" y="304" class="s" style="fill:#1c2530; font-size:9.5px">UC5 · שאלה לעוזר</text>
+<ellipse cx="240" cy="300" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="240" y="304" class="s" style="fill:#1c2530; font-size:9.5px">UC6 · ניהול נופש</text>
+<ellipse cx="370" cy="300" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="370" y="304" class="s" style="fill:#1c2530; font-size:9.5px">UC7 · ניהול מלון וחדרים</text>
+<ellipse cx="500" cy="300" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="500" y="304" class="s" style="fill:#1c2530; font-size:9.5px">UC8 · ניהול עובדות והרשאות</text>
+<ellipse cx="240" cy="400" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="240" y="404" class="s" style="fill:#1c2530; font-size:9.5px">UC9 · הרצת שיבוץ</text>
+<ellipse cx="370" cy="400" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="370" y="404" class="s" style="fill:#1c2530; font-size:9.5px">UC10 · הורדת דוח</text>
+<ellipse cx="500" cy="400" rx="62" ry="26" fill="#eaf4f3" stroke="#1f6f6b" stroke-width="1.2"/>
+<text x="500" y="404" class="s" style="fill:#1c2530; font-size:9.5px">UC11 · ניתוח אי-שיבוצים</text>
+<circle cx="60" cy="150" r="12" class="box"/>
+<line x1="60" y1="162" x2="60" y2="190" class="ar"/>
+<line x1="45" y1="172" x2="75" y2="172" class="ar"/>
+<line x1="60" y1="190" x2="48" y2="210" class="ar"/>
+<line x1="60" y1="190" x2="72" y2="210" class="ar"/>
+<text x="60" y="228" class="s" style="font-size:10px">נופשת</text>
+<circle cx="60" cy="330" r="12" class="box"/>
+<line x1="60" y1="342" x2="60" y2="370" class="ar"/>
+<line x1="45" y1="352" x2="75" y2="352" class="ar"/>
+<line x1="60" y1="370" x2="48" y2="390" class="ar"/>
+<line x1="60" y1="370" x2="72" y2="390" class="ar"/>
+<text x="60" y="408" class="s" style="font-size:10px">מזכירות</text>
+<circle cx="760" cy="150" r="12" class="box"/>
+<line x1="760" y1="162" x2="760" y2="190" class="ar"/>
+<line x1="745" y1="172" x2="775" y2="172" class="ar"/>
+<line x1="760" y1="190" x2="748" y2="210" class="ar"/>
+<line x1="760" y1="190" x2="772" y2="210" class="ar"/>
+<text x="760" y="228" class="s" style="font-size:10px">מנוע שיבוץ</text>
+<text x="760" y="242" class="s" style="font-size:9px">(CP-SAT)</text>
+<circle cx="760" cy="330" r="12" class="box"/>
+<line x1="760" y1="342" x2="760" y2="370" class="ar"/>
+<line x1="745" y1="352" x2="775" y2="352" class="ar"/>
+<line x1="760" y1="370" x2="748" y2="390" class="ar"/>
+<line x1="760" y1="370" x2="772" y2="390" class="ar"/>
+<text x="760" y="408" class="s" style="font-size:10px">Claude API</text>
+<text x="760" y="422" class="s" style="font-size:9px">(אופציונלי)</text>
+<line x1="74" y1="170" x2="50" y2="150" class="ard"/>
+<line x1="74" y1="170" x2="180" y2="160" class="ard"/>
+<line x1="74" y1="170" x2="310" y2="150" class="ard"/>
+<line x1="74" y1="170" x2="440" y2="150" class="ard"/>
+<line x1="74" y1="355" x2="50" y2="300" class="ard"/>
+<line x1="74" y1="355" x2="180" y2="300" class="ard"/>
+<line x1="74" y1="355" x2="310" y2="300" class="ard"/>
+<line x1="74" y1="355" x2="440" y2="300" class="ard"/>
+<line x1="680" y1="180" x2="740" y2="165" class="ard"/>
+<line x1="680" y1="320" x2="740" y2="330" class="ard"/>
+<line x1="680" y1="400" x2="740" y2="360" class="ard"/>
+<line x1="600" y1="400" x2="640" y2="380" class="ard"/>
+<text x="410" y="470" class="l" text-anchor="middle" style="font-size:9px">הזנק: POST /api/public/chat/start · POST /api/public/chat · POST /api/assignments/run · GET /api/assignments/files/{name}</text>
+</svg>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 340" width="750" height="340">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5866"/>
+    </marker>
+  </defs>
+  <style>
+  text{font-family:'Segoe UI','Arial Hebrew',Arial,sans-serif; fill:#1c2530}
+  .t{font-size:13px; font-weight:600; text-anchor:middle}
+  .s{font-size:10.5px; fill:#4a5866; text-anchor:middle}
+  .l{font-size:9.5px; fill:#4a5866}
+  .box{fill:#fff; stroke:#1f6f6b; stroke-width:1.5}
+  .soft{fill:#eaf4f3; stroke:#1f6f6b; stroke-width:1.2}
+  .warm{fill:#fff7e6; stroke:#e0b44a; stroke-width:1.2}
+  .grey{fill:#f1f4f6; stroke:#d9e0e7; stroke-width:1}
+  .dash{fill:#fff; stroke:#4a5866; stroke-dasharray:4 3}
+  .ar{stroke:#4a5866; stroke-width:1.6; fill:none; marker-end:url(#ar)}
+  .ard{stroke:#4a5866; stroke-width:1.4; fill:none; stroke-dasharray:4 3; marker-end:url(#ar)}
+  .bg{fill:#fbfcfd; stroke:#d9e0e7}
+</style>
+  <rect x="6" y="6" width="738" height="328" rx="10" class="bg"/>
+  <text x="360" y="28" class="t" style="font-size:15px">מנוע השיבוץ — ששת השלבים (AssignmentEngine.run)</text>
+<rect x="30" y="60" width="104" height="150" rx="8" class="soft"/>
+<text x="82.0" y="82" class="t">1 · טעינה ומשתנים</text>
+<text x="82.0" y="100" class="s">load_vacation_data</text>
+<text x="82.0" y="115" class="s">variables_builder</text>
+<text x="82.0" y="130" class="s">x[u,r] · a[u]</text>
+<text x="82.0" y="145" class="s">assigned_guard</text>
+<line x1="134" y1="135" x2="146" y2="135" class="ar"/>
+<rect x="148" y="60" width="104" height="150" rx="8" class="box"/>
+<text x="200.0" y="82" class="t">2 · אילוצים</text>
+<text x="200.0" y="100" class="s">ConstraintsBuilder</text>
+<text x="200.0" y="115" class="s">C1–C5</text>
+<text x="200.0" y="130" class="s">תחום מותר לחדר</text>
+<text x="200.0" y="145" class="s">domain</text>
+<line x1="252" y1="135" x2="264" y2="135" class="ar"/>
+<rect x="266" y="60" width="104" height="150" rx="8" class="soft"/>
+<text x="318.0" y="82" class="t">3 · חיפוש</text>
+<text x="318.0" y="100" class="s">SearchEngine</text>
+<text x="318.0" y="115" class="s">CP-SAT · MRV</text>
+<text x="318.0" y="130" class="s">8 workers</text>
+<text x="318.0" y="145" class="s">max 300s</text>
+<line x1="370" y1="135" x2="382" y2="135" class="ar"/>
+<rect x="384" y="60" width="104" height="150" rx="8" class="box"/>
+<text x="436.0" y="82" class="t">4 · ניתוח</text>
+<text x="436.0" y="100" class="s">Stage4Service</text>
+<text x="436.0" y="115" class="s">statistics</text>
+<text x="436.0" y="130" class="s">InfeasibilityDetector</text>
+<text x="436.0" y="145" class="s">ConflictReport</text>
+<line x1="488" y1="135" x2="500" y2="135" class="ar"/>
+<rect x="502" y="60" width="104" height="150" rx="8" class="soft"/>
+<text x="554.0" y="82" class="t">5 · אופטימיזציה</text>
+<text x="554.0" y="100" class="s">Stage5Service</text>
+<text x="554.0" y="115" class="s">RoomScoreCalculator</text>
+<text x="554.0" y="130" class="s">SatisfactionScore</text>
+<text x="554.0" y="145" class="s">ObjectiveBuilder</text>
+<line x1="606" y1="135" x2="618" y2="135" class="ar"/>
+<rect x="620" y="60" width="104" height="150" rx="8" class="box"/>
+<text x="672.0" y="82" class="t">6 · פתרון</text>
+<text x="672.0" y="100" class="s">Stage6Service</text>
+<text x="672.0" y="115" class="s">extract_solution</text>
+<text x="672.0" y="130" class="s">save (idempotent)</text>
+<text x="672.0" y="145" class="s">export_to_excel</text>
+<rect x="30" y="250" width="690" height="70" rx="8" class="warm"/>
+<text x="375" y="274" class="t" style="font-size:12px">UnassignedExplainer.explain_unassigned</text>
+<text x="375" y="292" class="s">בדיקה חוזרת של המודל לכל נופשת שלא שובצה — קוד סיבה: capacity / protected / partner_unavailable / unknown</text>
+<text x="375" y="308" class="s">5 דוחות Excel: assignments · empty_rooms · free_beds · missing_women · low_score_women</text>
+<line x1="560" y1="210" x2="560" y2="248" class="ard"/>
+</svg>
