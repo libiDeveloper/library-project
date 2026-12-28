@@ -139,24 +139,47 @@ def render_list(lines, i):
 
     out = []
     stack = []  # (indent, tag)
+    li_open = False  # האם ה-<li> של הפריט הקודם עדיין פתוח (לרשימה מקוננת)
+
+    def close_li():
+        nonlocal li_open
+        if li_open:
+            out.append("</li>")
+            li_open = False
+
     for indent, ordered, text in items:
         tag = "ol" if ordered else "ul"
         if not stack:
             out.append("<%s>" % tag)
             stack.append((indent, tag))
         elif indent > stack[-1][0]:
+            # רשימה מקוננת — נכנסת לתוך ה-<li> של הפריט הקודם
             out.append("<%s>" % tag)
             stack.append((indent, tag))
         else:
+            closed_nested = False
             while len(stack) > 1 and indent < stack[-1][0]:
+                close_li()
                 out.append("</%s>" % stack.pop()[1])
-            if indent > stack[-1][0]:
+                # סגירת ה-<li> של הפריט האב שבתוכו הייתה הרשימה המקוננת
+                out.append("</li>")
+                closed_nested = True
+            if closed_nested:
+                # חזרנו לרמה של רשימת אב: ה-<li> של האב נסגר יחד עם הרשימה המקוננת,
+                # ולכן פותחים <li> חדש בלי לסגור שוב.
+                pass
+            elif indent > stack[-1][0]:
                 out.append("<%s>" % tag)
                 stack.append((indent, tag))
             elif tag != stack[-1][1]:
+                close_li()
                 out.append("</%s><%s>" % (stack.pop()[1], tag))
                 stack.append((indent, tag))
-        out.append("<li>" + inline(text) + "</li>")
+            else:
+                close_li()
+        out.append("<li>" + inline(text))
+        li_open = True
+    close_li()
     while stack:
         out.append("</%s>" % stack.pop()[1])
     return "".join(out), i
