@@ -255,7 +255,6 @@ class Book:
             run.bold = level <= 3
         rtl_paragraph(p)
         if level == 1:
-            add_field(p, r'PAGEREF _Toc\h', "")
             bottom_border(p)
         return p
 
@@ -553,8 +552,82 @@ def add_toc(doc):
     book = Book(doc)
     book.heading(1, "תוכן העניינים")
     p = doc.add_paragraph()
-    add_field(p, r'TOC \o "1-3" \h \z \u', "לחצו כאן ואז F9 לעדכון תוכן העניינים")
+    add_field(p, r'TOC \o "1-3" \h \z \u', "תוכן העניינים יתעדכן אוטומטית בעת פתיחת הקובץ")
     rtl_paragraph(p)
+
+
+# ---------------------------------------------------------------- footers
+def _add_page_field(paragraph, instr, placeholder, size=9.5):
+    """שדה PAGE / NUMPAGES בתוך פסקת כותרת-תחתית."""
+    for kind, text in (("begin", None), ("instr", f" {instr} "), ("separate", None),
+                       ("text", placeholder), ("end", None)):
+        run = paragraph.add_run()
+        if kind == "instr":
+            it = OxmlElement("w:instrText")
+            it.set(qn("xml:space"), "preserve")
+            it.text = text
+            run._r.append(it)
+        elif kind == "text":
+            run.text = text
+            run.font.size = Pt(size)
+            run.font.color.rgb = SOFT
+        else:
+            run._r.append(_el("w:fldChar", **{"w:fldCharType": kind}))
+
+
+def add_footer(section, text_before="עמוד ", text_between=" מתוך "):
+    """מוסיף כותרת-תחתית ממורכזת: 'עמוד X מתוך Y'."""
+    section.footer.is_linked_to_previous = False
+    footer = section.footer
+    p = footer.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    rtl_paragraph(p)
+    p.paragraph_format.space_before = Pt(6)
+    r1 = p.add_run(text_before)
+    r1.font.size = Pt(9.5)
+    r1.font.color.rgb = SOFT
+    rtl_run(r1, True)
+    _add_page_field(p, "PAGE", "1")
+    r2 = p.add_run(text_between)
+    r2.font.size = Pt(9.5)
+    r2.font.color.rgb = SOFT
+    rtl_run(r2, True)
+    _add_page_field(p, "NUMPAGES", "1")
+
+
+def clear_footer(section):
+    """שער ותוכן עניינים — ללא מספור עמודים."""
+    section.footer.is_linked_to_previous = False
+    for p in section.footer.paragraphs:
+        for r in list(p.runs):
+            r._r.getparent().remove(r._r)
+
+
+def restart_numbering(section, start=1):
+    """מתחיל מספור עמודים מחדש (w:pgNumType) — חייב לבוא לפני w:cols ב-sectPr."""
+    sectPr = section._sectPr
+    old = sectPr.find(qn("w:pgNumType"))
+    if old is not None:
+        sectPr.remove(old)
+    pg = _el("w:pgNumType", **{"w:start": str(start)})
+    cols = sectPr.find(qn("w:cols"))
+    if cols is not None:
+        cols.addprevious(pg)
+    else:
+        sectPr.append(pg)
+
+
+def enable_update_fields(doc):
+    """מבקש מוורד לעדכן את השדות (תוכן העניינים) בעת פתיחת הקובץ."""
+    settings = doc.settings.element
+    if settings.find(qn("w:updateFields")) is None:
+        uf = _el("w:updateFields", **{"w:val": "true"})
+        # w:updateFields מופיע אחרי w:defaultTabStop / w:characterSpacingControl
+        anchor = settings.find(qn("w:compat"))
+        if anchor is not None:
+            anchor.addprevious(uf)
+        else:
+            settings.append(uf)
 
 
 # ---------------------------------------------------------------- main
@@ -564,6 +637,16 @@ def main():
     add_title_page(doc)
     add_toc(doc)
 
+    # ---- מעבר לסעיף חדש: גוף הספר (מספור עמודים מתחיל מ-1)
+    body_section = doc.add_section(WD_SECTION.NEW_PAGE)
+    body_section.page_height, body_section.page_width = Cm(29.7), Cm(21.0)
+    body_section.top_margin = body_section.bottom_margin = Cm(2.2)
+    body_section.left_margin = body_section.right_margin = Cm(2.2)
+    body_section.footer_distance = Cm(1.2)
+    clear_footer(doc.sections[0])
+    add_footer(body_section)
+    restart_numbering(body_section, 1)
+
     book = Book(doc)
     for ch in CHAPTERS:
         path = os.path.join(HERE, ch + ".md")
@@ -572,6 +655,7 @@ def main():
             continue
         convert_md(book, path)
 
+    enable_update_fields(doc)
     doc.core_properties.title = "Smart Stay — ספר פרויקט"
     doc.core_properties.subject = "מערכת הרשמה ושיבוץ לנופשים"
     doc.core_properties.author = ""

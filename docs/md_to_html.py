@@ -11,6 +11,7 @@
   * תמונות: ![כיתוב](נתיב)  ->  <figure><img ...><figcaption>כיתוב</figcaption></figure>
   * מתמטיקה: $$...$$ (תצוגה) ו-$...$ (בשורה) — נשמרת כטקסט מונוספייס RTL-safe
 """
+import hashlib
 import html
 import re
 import sys
@@ -185,6 +186,25 @@ def render_list(lines, i):
     return "".join(out), i
 
 
+def slug(text):
+    """מזהה עוגן (id) לכותרות: ASCII בלבד, יציב, ייחודי."""
+    t = re.sub(r"<[^>]+>", "", text)
+    base = re.sub(r"[^A-Za-z0-9]+", "-", t).strip("-").lower() or "h"
+    return base[:40] + "-" + hashlib.md5(t.encode("utf-8")).hexdigest()[:6]
+
+
+def heading_id(raw):
+    """מזהה קבוע לכותרות שמופיעות בתוכן העניינים (פרק N, N.M, N.M.K)."""
+    t = raw.strip()
+    m = re.match(r"^פרק\s+(\d+)", t)
+    if m:
+        return "ch-%s" % m.group(1)
+    m = re.match(r"^(\d+(?:\.\d+)+)\b", t)
+    if m:
+        return "s-%s" % m.group(1)
+    return slug(t)
+
+
 def render_md(text):
     lines = text.splitlines()
     out = []
@@ -251,7 +271,8 @@ def render_md(text):
         m = HEADING_RE.match(s)
         if m:
             lvl = min(len(m.group(1)), 4)
-            out.append("<h%d>%s</h%d>" % (lvl, inline(m.group(2).strip()), lvl))
+            raw = m.group(2).strip()
+            out.append('<h%d id="%s">%s</h%d>' % (lvl, esc(heading_id(raw)), inline(raw), lvl))
             i += 1
             continue
 
