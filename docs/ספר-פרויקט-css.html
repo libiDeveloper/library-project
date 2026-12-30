@@ -72,6 +72,15 @@
   .chapter figure{margin:18px 0 6px; text-align:center; page-break-inside:avoid}
   .chapter figure img{margin:0 auto 4px}
   .chapter figcaption{text-align:center; font-size:9.5pt; color:var(--soft); margin:0 0 18px; page-break-before:avoid}
+  /* --- שורה של כמה תמונות זו לצד זו --- */
+  .chapter .fig-row{display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-start; gap:10px; margin:18px 0 6px; page-break-inside:avoid}
+  .chapter .fig-row__item{flex:1 1 0; min-width:0; margin:0; max-width:100%}
+  .chapter .fig-row__item img{width:100%; max-width:100%; margin:0 auto 4px}
+  .chapter .fig-row__item figcaption{margin:0 0 6px}
+  @media print{
+    .chapter .fig-row{break-inside:avoid}
+    .chapter .fig-row__item img{max-height:20cm}
+  }
   /* --- מתמטיקה --- */
   .math{font-family:Consolas,"Courier New",monospace; font-size:9.5pt; direction:ltr; unicode-bidi:embed; background:#f7f9fa; border:1px solid var(--line); border-radius:3px; padding:0 4px; white-space:nowrap}
   .chapter pre.math{display:block; text-align:left; white-space:pre-wrap; padding:10px 14px; margin:12px 0; border-right:4px solid var(--accent); border-radius:6px}

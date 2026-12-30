@@ -17,6 +17,9 @@ import re
 import sys
 
 IMAGE_RE = re.compile(r"^!\[(.*?)\]\((.+?)\)\s*$")
+# שורה של מספר תמונות זו לצד זו: ![כיתוב](נתיב) ![כיתוב](נתיב)
+IMG_ONE_RE = re.compile(r"!\[(.*?)\]\((.+?)\)")
+ROW_RE = re.compile(r"^(?:!\[.*?\]\(.+?\)\s*){2,}$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 UL_RE = re.compile(r"^(\s*)[-*+]\s+(.*)$")
 OL_RE = re.compile(r"^(\s*)\d+\.\s+(.*)$")
@@ -252,6 +255,21 @@ def render_md(text):
             if body.endswith("$$"):
                 body = body[:-2]
             out.append('<pre class="math">' + esc(body.strip()) + "</pre>")
+            continue
+
+        # שורה של כמה תמונות זו לצד זו
+        if ROW_RE.match(s):
+            parts = IMG_ONE_RE.findall(s)
+            cells = []
+            for cap, src in parts:
+                cap = cap.strip(); src = src.strip()
+                cells.append(
+                    '<figure class="fig-row__item"><img src="%s" alt="%s" loading="lazy">'
+                    "<figcaption>%s</figcaption></figure>"
+                    % (esc(src), esc(cap), inline(cap))
+                )
+            out.append('<div class="fig-row">' + "".join(cells) + "</div>")
+            i += 1
             continue
 
         # תמונה
